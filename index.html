@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 4.0 (21 oct 2026) -->
+<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 4.5 (24 nov 2026) -->
 <title>Prospección Inteligente</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </body>
@@ -237,7 +237,7 @@ function enDias(n){var d=new Date();d.setDate(d.getDate()+n);return fecha(d)}
 function clon(o){return JSON.parse(JSON.stringify(o))}
 function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
-var CANALES={whatsapp:'WhatsApp',instagram:'Instagram',linkedin:'LinkedIn',facebook:'Facebook',google:'Google',otro:'Otro'};
+var CANALES={whatsapp:'WhatsApp',instagram:'Instagram',linkedin:'LinkedIn',facebook:'Facebook',email:'Correo',google:'Google',otro:'Otro'};
 /* ---------- Proceso de venta (editable por cada usuaria) ---------- */
 var FIJAS={revisar:'Por revisar',nuevo:'Por calificar',listo:'Por contactar',contactada:'Le escribí',cliente:'Cliente',descanso:'No por ahora',descartada:'Descartada'};
 var MEDIO_BASE=[{id:'conversacion',nombre:'Conversando',dias:4,fecha:false},{id:'invitada',nombre:'Invitada a conversar',dias:3,fecha:false},
@@ -310,7 +310,7 @@ var Store={colas:{},relojes:{},error:false,
     this.guardarLocal();
   }
 };
-function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined}}
+function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined,miNombre:m.miNombre||'',correoApp:m.correoApp||'',systeme:m.systeme||null}}
 function pintaEstado(){$('#estado').textContent=Store.error?'Sin guardar':'Mi cuenta';var bt=document.querySelector('.cuenta-btn');if(bt)bt.title=EMAIL||''}
 
 /* ---------- Pantallas de acceso ---------- */
@@ -377,7 +377,7 @@ async function iniciarSesion(sesion){
   if(!acc.ok){pantallaSinAcceso(acc.msg);return}
   UID=sesion.user.id;
   Store.leerLocal();mostrarApp(true);pintaEstado();render();
-  try{await Store.cargar();Store.error=false;restaurarUltima();await cargarRutasMentora()}catch(e){Store.error=true;toast('No se pudieron cargar tus datos. Revisa tu conexión.')}
+  try{await Store.cargar();Store.error=false;restaurarUltima();await cargarRutasMentora();await cargarEnvios();if(esAdmin())cargarAlumnas()}catch(e){Store.error=true;toast('No se pudieron cargar tus datos. Revisa tu conexión.')}
   pintaEstado();render();
 }
 async function arrancar(){
@@ -426,7 +426,13 @@ var PAISES=[['cl','Chile'],['mx','México'],['ar','Argentina'],['co','Colombia']
 var IDIOMAS=[['es','Español'],['pt','Portugués'],['en','Inglés'],['todos','Cualquier idioma']];
 function idiomaBus(){return S.meta.perfil.idioma||'es'}
 function paisesBus(){var p=S.meta.perfil;if(Array.isArray(p.paises)&&p.paises.length)return p.paises;if(p.paisBusqueda)return [p.paisBusqueda];
-  var L=lugares().map(norm),m=PAISES.filter(function(x){return L.indexOf(norm(x[1]))>-1}).map(function(x){return x[0]});return m.length?m.slice(0,5):['cl']}
+  var L=lugares().map(norm),m=[];
+  L.forEach(function(l){var c=PAISES.filter(function(x){return (' '+l+' ').indexOf(' '+norm(x[1])+' ')>-1})[0];var k=c?c[0]:'';
+    if(!k)for(var cc in CIUDAD_PAIS){if(CIUDAD_PAIS[cc].some(function(x){return l.indexOf(x)>-1})){k=cc;break}}
+    if(k&&m.indexOf(k)<0)m.push(k)});return m.length?m.slice(0,5):['cl']}
+var CIUDAD_PAIS={mx:['cdmx','guadalajara','monterrey','puebla','queretaro','merida','cancun','tijuana','leon','toluca'],co:['bogota','medellin','cali','barranquilla','cartagena'],pe:['lima','arequipa','cusco','trujillo'],
+  ar:['buenos aires','cordoba','rosario','mendoza'],ec:['quito','guayaquil','cuenca'],uy:['montevideo','punta del este'],es:['madrid','barcelona','valencia','sevilla','malaga'],us:['miami','new york','los angeles','houston'],
+  cl:['santiago','vina del mar','valparaiso','concepcion','concon','la serena','temuco','antofagasta','puerto montt','rancagua','quilpue','villa alemana']}
 function paisBus(){return paisesBus()[0]}
 function nombresPaises(){return paisesBus().map(function(c){return (PAISES.filter(function(x){return x[0]===c})[0]||['',c])[1]}).join(', ')}
 var MODOS_IG=[['todo','En todo','Nombre, bio y publicaciones. Trae más variedad.'],['nombre','Nombre del perfil','Quienes ponen la palabra en su nombre, ej: "Ana | Coach de vida".'],
@@ -545,12 +551,52 @@ function urlGratis(){
 var ADMIN_EMAIL='conyenrione@gmail.com';
 var RUTAS_MENTORA=[];
 function esAdmin(){return String(EMAIL||'').toLowerCase()===ADMIN_EMAIL}
+var SUGERENCIAS=[];
+async function cargarSugerencias(){try{var r=await SB.from('pi_sugerencias').select('*');SUGERENCIAS=r.error?[]:(r.data||[])}catch(e){SUGERENCIAS=[]}}
+/* ---------- La mentora envía prospectos a sus alumnas ---------- */
+var ENVIOS=[],ALUMNAS=[],ENVIADOS=[];
+async function cargarEnvios(){try{var r=await SB.from('pi_envios').select('*');if(r.error)return;var yo=String(EMAIL||'').toLowerCase(),D=r.data||[];
+  ENVIOS=D.filter(function(e){return String(e.para_email).toLowerCase()===yo&&!e.recibido});ENVIADOS=esAdmin()?D.filter(function(e){return String(e.para_email).toLowerCase()!==yo}):[];render()}catch(e){}}
+async function cargarAlumnas(){try{var r=await SB.from('pi_acceso').select('email,nombre,activo');if(!r.error)ALUMNAS=(r.data||[]).filter(function(a){return a.activo!==false&&String(a.email).toLowerCase()!==ADMIN_EMAIL})}catch(e){}}
+function nombreAlumna(em){var a=ALUMNAS.filter(function(x){return String(x.email).toLowerCase()===String(em).toLowerCase()})[0];return a&&a.nombre?a.nombre:em}
+var CAMPOS_ENVIO=['nombre','canal','link','perfil','notas','telefono','email','ciudad','motivo','ptsIA','n','a','c','calificado','dolor','etiquetas'];
+function paraEnviar(p){var o={};CAMPOS_ENVIO.forEach(function(k){if(p[k]!=null&&p[k]!=='')o[k]=p[k]});return o}
+function tarjetaEnvios(){if(!ENVIOS.length)return '';var n=ENVIOS.reduce(function(t,e){return t+((e.prospectos||[]).length)},0);
+  return '<section class="sec"><div class="panel" style="display:flex;flex-direction:column;gap:8px;border-color:var(--dorado,#A0740F)"><b>🎁 Tu mentora te envió '+n+' prospecto'+(n===1?'':'s')+'</b>'+
+    ENVIOS.filter(function(e){return e.nota}).map(function(e){return '<p class="nota" style="margin:0;font-style:italic">"'+esc(e.nota)+'"</p>'}).join('')+
+    '<p class="nota" style="margin:0">Quedan en '+esc(nombreFija('revisar'))+' con la etiqueta "De tu mentora".</p><div><button class="btn" data-act="env-recibir">Recibir</button></div></div></section>'}
+async function recibirEnvios(){var nuevas=[],ya=0,hechos=[];
+  ENVIOS.forEach(function(e){var c=0;(e.prospectos||[]).forEach(function(o){if(!o||!o.nombre)return;
+    var en=String(o.link||o.perfil||'').toLowerCase().replace(/\/$/,''),dup=lista().some(function(p){return (en&&[p.perfil,p.link].some(function(x){return x&&String(x).toLowerCase().replace(/\/$/,'')===en}))||(o.email&&p.email&&String(p.email).toLowerCase()===String(o.email).toLowerCase())||(!en&&!o.email&&norm(p.nombre)===norm(o.nombre))});
+    if(dup){ya++;return}
+    var np=normal(Object.assign({},o,{id:nuevoId(),estado:'revisar',grupo:'nueva',origen:'mentora',creado:hoy(),perfilId:S.meta.perfilActivo||'',historial:[],
+      etiquetas:['De tu mentora'].concat((o.etiquetas||[]).filter(function(t){return t!=='De tu mentora'})),notas:(e.nota?'Nota de tu mentora: '+e.nota+'\n':'')+(o.notas||'')}));
+    anota(np,'Te la envió tu mentora');S.pros[np.id]=np;nuevas.push(np);c++});hechos.push({id:e.id,c:c})});
+  Store.muchos(nuevas);
+  await Promise.all(hechos.map(function(h){return SB.from('pi_envios').update({recibido:new Date().toISOString(),recibidos:h.c}).eq('id',h.id).then(function(){},function(){})}));
+  ENVIOS=[];render();toast(nuevas.length+' prospectos en '+nombreFija('revisar')+(ya?' · '+ya+' ya los tenías':'')+'.')}
+function hojaEnviar(){var d=hoja,al=ALUMNAS,sel=d.sel||{},Lc=d.ids.map(function(id){return S.pros[id]}).filter(Boolean),n=Lc.filter(function(p){return sel[p.id]!==false}).length;
+  return '<div class="barra"><button data-act="cerrar">‹ Volver</button><span class="nota">Solo para la mentora</span></div><div class="wrap"><section class="sec"><span class="eyebrow">Enviar a una alumna</span><h2>'+n+' prospecto'+(n===1?'':'s')+' para enviar</h2>'+
+    (al.length?'<div class="campo"><span>¿A quién?</span><div class="opcs">'+al.map(function(a){return '<button type="button" class="opc" data-act="env-alumna" data-v="'+esc(a.email)+'" aria-pressed="'+(d.para===a.email)+'">'+esc(a.nombre||a.email)+'</button>'}).join('')+'</div></div>':
+      '<p class="error">No encontré alumnas. ¿Corriste el archivo envios-alumnas.sql en Supabase? También deben tener acceso a la app.</p>')+
+    '<label class="campo" for="env-nota">Nota para ella (opcional)<input type="text" id="env-nota" value="'+esc(d.nota||'')+'" placeholder="Ej: Estos 5 me gustaron mucho para ti"></label>'+
+    '<label class="campo" for="env-quitar" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="env-quitar"'+(d.quitar===false?'':' checked')+'> Sacarlos de mi lista después de enviar</label>'+
+    '<div><button class="btn" data-act="env-enviar"'+(!d.para||!n||d.enviando?' disabled':'')+'>'+(d.enviando?'Enviando…':'Enviar '+n+' a '+esc(d.para?nombreAlumna(d.para):'mi alumna'))+'</button></div></section>'+
+    (Lc.length>1?'<section class="sec"><h3>Quiénes van</h3><div class="lista">'+Lc.map(function(p){return '<label class="fp" style="flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;align-items:center;padding:10px 12px;cursor:pointer"><input type="checkbox" data-envsel="'+esc(p.id)+'"'+(sel[p.id]===false?'':' checked')+'><span style="min-width:0"><b>'+esc(p.nombre)+'</b><small class="nota" style="display:block">'+esc(CANALES[p.canal]||'')+(p.calificado?' · '+pts(p)+' pts':'')+'</small></span></label>'}).join('')+'</div></section>':'')+
+    (ENVIADOS.length?'<details class="sec grp"><summary>Mis envíos anteriores <span class="cnt">'+ENVIADOS.length+'</span></summary><ul class="histo">'+ENVIADOS.slice().sort(function(a,b){return a.creado<b.creado?1:-1}).slice(0,20).map(function(e){return '<li>'+esc(String(e.creado).slice(0,10))+' · '+esc(nombreAlumna(e.para_email))+' · '+(e.prospectos||[]).length+' prospectos · '+(e.recibido?'✓ recibidos':'aún no los abre')+'</li>'}).join('')+'</ul></details>':'')+'</div>'}
+async function enviarAlumna(){var d=hoja,sel=d.sel||{},L=d.ids.map(function(id){return S.pros[id]}).filter(function(p){return p&&sel[p.id]!==false});if(!d.para||!L.length)return;
+  d.nota=($('#env-nota')||{}).value||'';d.quitar=!!($('#env-quitar')||{}).checked;d.enviando=true;pintaHoja();
+  try{var r=await SB.from('pi_envios').insert({para_email:String(d.para).toLowerCase(),prospectos:L.map(paraEnviar),nota:d.nota.trim()||null});if(r&&r.error)throw r.error;
+    var quien=nombreAlumna(d.para);
+    if(d.quitar)L.forEach(function(p){Store.borrar(p.id)});else{L.forEach(function(p){p.etiquetas=(p.etiquetas||[]).concat('Enviado a '+quien);anota(p,'Se lo enviaste a '+quien)});Store.muchos(L)}
+    hoja=null;pintaHoja();render();toast(L.length+' prospectos enviados a '+quien+'. Le aparecen en su app.');cargarEnvios()}
+  catch(e){d.enviando=false;pintaHoja();toast('No se pudo enviar. ¿Corriste envios-alumnas.sql en Supabase?')}}
 async function cargarRutasMentora(){try{var r=await SB.from('pi_rutas').select('*');if(!r.error)RUTAS_MENTORA=r.data||[]}catch(e){}}
 function g(q){var i=idiomaBus();return 'https://www.google.com/search?q='+encodeURIComponent(q)+(i!=='todos'?'&lr=lang_'+i:'')+'&cr='+paisesBus().map(function(c){return 'country'+c.toUpperCase()}).join('|')+'&gl='+paisBus()}
 function palabraRuta(){return palabrasCliente()[0]||comas(S.meta.perfil.otrosTipos)[0]||'coach'}
 function rellenar(u){var L=lugares();return String(u||'').replace(/\{palabra\}/g,encodeURIComponent(palabraRuta())).replace(/\{lugar\}/g,encodeURIComponent(L[0]||''))}
 function rutasPerfil(){
-  var C=cats(),w=palabraRuta(),L=lugares(),lg=L[0]||'',q=(w+' '+lg).trim(),tag=aHashtag(w),R=[];
+  var C=cats(),w=palabraRuta(),L=lugares(),lg=ciudadHoy()||L[0]||'',q=(w+' '+lg).trim(),tag=aHashtag(w),R=[];
   var ex=exclusionesFicha().slice(0,4).map(function(x){return ' -"'+x+'"'}).join('');
   var indep=!C.length||C.indexOf('independiente')>-1,emp=C.indexOf('empresa')>-1,due=C.indexOf('duena')>-1,par=C.indexOf('particular')>-1;
   RUTAS_MENTORA.filter(function(r){return r.activa!==false&&(!r.nicho||r.nicho==='*'||C.indexOf(r.nicho)>-1)}).forEach(function(r){R.push({id:'m'+r.id,ico:'★',titulo:r.titulo,que:r.que||'',meta:'Guarda 3',url:rellenar(r.url),mentora:true})});
@@ -566,16 +612,20 @@ function rutasPerfil(){
   if(indep||due||par)A.push({id:'ig',ico:'IG',titulo:'Perfiles de Instagram',q:q,que:function(t){return 'Personas que se presentan como "'+t+'".'},meta:'Guarda 5',arma:function(t){return g('site:instagram.com '+t+' -inurl:/p/ -inurl:/reel/'+ex)}});
   if(indep&&tag)A.push({id:'tag',ico:'#',titulo:'Hashtag',q:tag,que:function(t){return 'Publicaciones recientes con #'+aHashtag(t)+': mira quién las publica.'},meta:'Guarda 3',arma:function(t){return 'https://www.instagram.com/explore/tags/'+aHashtag(t)+'/'}});
   if(indep)A.push({id:'dir',ico:'DIR',titulo:'Directorios de profesionales',q:(w+' directorio '+lg).trim(),que:function(t){return 'Páginas donde se publicitan con nombre y contacto: "'+t+'".'},meta:'Guarda 3',arma:function(t){return g(t+' contacto'+ex)}});
+  if(emp){
+    A.push({id:'lipost',ico:'IN',titulo:'LinkedIn: publicaciones del último mes',q:(w+' nuevo puesto').trim(),que:function(t){return 'Solo personas activas: publicaron sobre "'+t+'" este mes. Abre el perfil de quien publicó. Necesitas sesión iniciada.'},meta:'Guarda 5',arma:function(t){return 'https://www.linkedin.com/search/results/content/?keywords='+encodeURIComponent(t)+'&datePosted=%22past-month%22&sortBy=%22date_posted%22'}});
+    A.push({id:'gpost',ico:'IN',titulo:'Google: publicaciones de LinkedIn recientes',q:q,que:function(t){return 'Publicaciones del último mes de "'+t+'": son personas que usan LinkedIn.'},meta:'Guarda 5',arma:function(t){return g('site:linkedin.com/posts '+t+' ("nuevo puesto" OR "nuevo cargo" OR "nueva posición" OR "mi equipo" OR liderazgo)'+ex)+'&tbs=qdr:m'}})}
   if(emp||due)A.push({id:'li',ico:'IN',titulo:'Perfiles de LinkedIn',q:q,que:function(t){return 'Personas con el cargo "'+t+'".'},meta:'Guarda 5',arma:function(t){return g('site:linkedin.com/in '+t+ex)}});
   if(emp)A.push({id:'li2',ico:'IN',titulo:'Búsqueda de personas en LinkedIn',q:q,que:function(){return 'Necesitas tener sesión iniciada en LinkedIn.'},meta:'Guarda 3',arma:function(t){return 'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent(t)}});
   if(indep||par)A.push({id:'fb',ico:'FB',titulo:'Facebook público',q:q,que:function(t){return 'Perfiles y páginas de "'+t+'".'},meta:'Guarda 3',arma:function(t){return g('site:facebook.com '+t+ex)}});
   if(par)A.push({id:'fbg',ico:'FB',titulo:'Grupos de Facebook',q:w,que:function(t){return 'Grupos sobre "'+t+'" donde tu cliente pide ayuda.'},meta:'Guarda 3',arma:function(t){return 'https://www.facebook.com/search/groups/?q='+encodeURIComponent(t)}});
   var ed=S.meta.perfil.rutasEdit||{};
+  planIA().desc.forEach(function(d,i){var id='d'+String(d.url||d.nombre).replace(/[^a-z0-9]/gi,'').slice(-24);R.push({id:id,ico:'IA',titulo:d.nombre,que:'Lugar que descubrió tu IA'+(d.c?' en '+d.c:'')+(d.que?'. '+d.que:''),meta:'Guarda 3',url:d.url,descubierta:true,c:d.c||'',oculta:!!(ed[id]&&ed[id].oculta)})});
   A.forEach(function(r){var o=ed[r.id]||{},t=String(o.q||'').trim()||r.q;
     R.push({id:r.id,ico:r.ico,titulo:String(o.titulo||'').trim()||r.titulo,q:t,qBase:r.q,que:r.que(t),meta:r.meta,url:r.arma(t),editable:true,editada:!!(o.q||o.titulo),oculta:!!o.oculta})});
   (S.meta.perfil.rutas||[]).forEach(function(r,k){R.push({id:'u'+k,ico:'MÍA',titulo:r.titulo||'Mi ruta',que:r.que||'Tu ruta guardada',meta:'Guarda 3',url:rellenar(r.url),propia:k,urlRaw:r.url})});
   return R}
-var COLOR_R={MAPS:['#E3F2EA','#1F7A4D'],IG:['#FBE4DC','#A3341A'],'#':['#EFE7F8','#4B168E'],DIR:['#FBEFD6','#7A5208'],IN:['#E6EEF7','#3B5B82'],FB:['#E6EEF7','#3B5B82'],'★':['#FBEFD6','#7A5208'],'MÍA':['#EFE7F8','#4B168E']};
+var COLOR_R={MAPS:['#E3F2EA','#1F7A4D'],IG:['#FBE4DC','#A3341A'],'#':['#EFE7F8','#4B168E'],DIR:['#FBEFD6','#7A5208'],IN:['#E6EEF7','#3B5B82'],FB:['#E6EEF7','#3B5B82'],'★':['#FBEFD6','#7A5208'],'MÍA':['#EFE7F8','#4B168E'],IA:['#E3F2EA','#1F7A4D']};
 /* ---------- Créditos: cada persona tiene US$2,5 = 100 créditos ---------- */
 var PRESUPUESTO_USD=2.5,CREDITOS=100;
 function aCred(usd){return (Number(usd)||0)/PRESUPUESTO_USD*CREDITOS}
@@ -619,51 +669,89 @@ function vGratis(){
 var IA_CAT={
   independiente:{si:['Vende sesiones o servicios por su cuenta y lo muestra (precios, agenda, cupos).','Se nota que le faltan clientes o que está empezando: pocas reseñas o contrataciones, cuenta pequeña, perfil reciente.','Ya invirtió en formarse o en su negocio.'],
     no:['Empresas grandes, centros, escuelas o academias (busco personas).','Cuentas muy consolidadas, con muchas reseñas o equipo grande.'],donde:[]},
-  empresa:{si:['Asumió un cargo nuevo o fue ascendido/a hace poco.','Tiene equipo a cargo.','Publica o comenta sobre liderazgo, su equipo o los desafíos de su trabajo.'],
-    no:['Personas sin equipo a cargo o estudiantes.','Páginas de empresas, ofertas de empleo o reclutadores (busco personas).'],
-    donde:['Publicaciones de LinkedIn donde la persona anuncia un nuevo cargo o ascenso ("comienzo un nuevo puesto", "feliz de compartir").','Noticias o sitios de empresas que anuncian nombramientos.']},
+  empresa:{si:['Asumió un cargo nuevo o fue ascendido/a hace poco.','Tiene equipo a cargo.','Publica o comenta sobre liderazgo, su equipo o los desafíos de su trabajo.','Tuvo actividad en LinkedIn en el último mes (publicó, comentó o reaccionó): es OBLIGATORIO, sin esto no me sirve.'],
+    no:['Personas sin equipo a cargo o estudiantes.','Páginas de empresas, ofertas de empleo o reclutadores (busco personas).','Perfiles abandonados: sin foto, con menos de 100 contactos, sin actividad en los últimos 3 meses o con el cargo actual desactualizado.'],
+    donde:['Publicaciones de LinkedIn del último mes donde la persona anuncia un nuevo cargo o ascenso ("me complace compartir que comienzo un nuevo puesto", "nuevo cargo", "nueva posición").','Comentarios recientes en publicaciones sobre liderazgo y gestión de equipos: quienes comentan están activos.','Noticias o sitios de empresas que anuncian nombramientos.']},
   duena:{si:['Tiene un negocio activo, con clientes y algo de equipo.','Se nota que está creciendo o en un cambio: contratando, abriendo un local, lanzando algo.','La persona dueña aparece como la cara del negocio.'],
     no:['Franquicias o empresas grandes.','Negocios donde no se ve quién es la persona dueña.'],donde:['Sitios web y fichas de Google Maps de negocios donde aparece la persona dueña.']},
   particular:{si:['Habla en público del problema que resuelvo o pide ayuda sobre eso.','Está viviendo el momento que describo.'],
     no:['Profesionales que venden servicios sobre ese mismo tema.','Cuentas de marcas, medios o fundaciones.'],donde:['Foros, grupos y comentarios públicos donde las personas piden ayuda sobre este tema.']}};
 function iaCat(){var C=cats();if(!C.length)C=['independiente'];var si=[],no=[],donde=[];C.forEach(function(c){var x=IA_CAT[c];if(!x)return;si=si.concat(x.si);no=no.concat(x.no);donde=donde.concat(x.donde||[])});return {si:si,no:no,donde:donde,C:C}}
 function iaCantidad(){var n=Number(S.meta.perfil.iaCantidad);return [10,20,30].indexOf(n)>-1?n:20}
-function iaYaTengo(){return lista().filter(function(x){return x.perfilId===(S.meta.perfilActivo||'')||!x.perfilId}).map(function(x){return x.nombre}).filter(Boolean).slice(-60)}
+function delPerfil(){var id=S.meta.perfilActivo||'';return lista().filter(function(x){return x.perfilId===id||!x.perfilId})}
+function iaYaTengo(){return delPerfil().sort(function(a,b){return String(a.creado||'')<String(b.creado||'')?-1:1}).slice(-150).map(function(x){var l=String(x.link||x.perfil||'').replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');return x.nombre+(l?' ('+l+')':'')})}
+/* ---------- Plan de búsqueda diaria: la app recuerda dónde buscó, qué se agotó y qué descubrió la IA ---------- */
+function planIA(){var p=S.meta.perfil;if(!p.iaPlan||typeof p.iaPlan!=='object')p.iaPlan={};var P=p.iaPlan;
+  ['hist','desc','extra'].forEach(function(k){if(!Array.isArray(P[k]))P[k]=[]});['fuentes','agotadas'].forEach(function(k){if(!P[k]||typeof P[k]!=='object')P[k]={}});return P}
+function ciudadesPlan(){var P=planIA(),L=lugares().concat(P.extra),out=[];L.forEach(function(c){c=String(c).trim();if(c&&out.map(norm).indexOf(norm(c))<0)out.push(c)});
+  if(!out.length){var np=nombresPaises();if(np)out.push(np)}return out}
+function ciudadSugerida(){var P=planIA(),C=ciudadesPlan(),libres=C.filter(function(c){return !P.agotadas[norm(c)]});return libres[0]||C[0]||''}
+function ciudadHoy(){var P=planIA();if(P.hoy&&P.hoy.f===hoy()&&P.hoy.c)return P.hoy.c;return ciudadSugerida()}
+function busquedaHoy(){return planIA().hist.filter(function(h){return h.f===hoy()})}
+function fuenteAgotada(nombre,c){var x=planIA().fuentes[norm(c)+'|'+norm(nombre)];return !!(x&&x.agotada)}
 function promptIA(){var p=S.meta.perfil,C=cats(),tiposN=tiposSel().map(function(t){return t[1]}).concat(comas(p.otrosTipos)),K=iaCat(),soloEmp=K.C.length===1&&K.C[0]==='empresa';
   var cat=CATEGORIAS.filter(function(c){return C.indexOf(c[0])>-1}).map(function(c){return c[1]+' ('+c[2]+')'}).join('; ')||'sin definir';
   var gen={mujeres:'Mujeres',hombres:'Hombres'}[p.genero]||'Hombres y mujeres';
   var mom=momentosSel().map(function(m){return m[1]+': '+m[2]}).concat(p.momentoTxt?[p.momentoTxt]:[]);
-  var rutas=rutasPerfil().filter(function(r){return !r.oculta}),rutasTxt=rutas.map(function(r){return r.titulo+': '+r.que+(r.url&&!/google\.com\/search/.test(r.url)?' ('+r.url+')':'')}).concat(K.donde).map(function(x,i){return (i+1)+'. '+x});
+  var P=planIA(),ch=ciudadHoy(),otras=ciudadesPlan().filter(function(c){return norm(c)!==norm(ch)&&!P.agotadas[norm(c)]});
+  var rutas=rutasPerfil().filter(function(r){return !r.oculta}),usar=rutas.filter(function(r){return !fuenteAgotada(r.titulo,ch)&&!(r.descubierta&&r.c&&norm(r.c)!==norm(ch))}),agot=rutas.filter(function(r){return fuenteAgotada(r.titulo,ch)});
+  var rutasTxt=usar.map(function(r){return r.titulo+': '+r.que+(r.url&&!/google\.com\/search/.test(r.url)?' ('+r.url+')':'')}).concat(K.donde).map(function(x,i){return (i+1)+'. '+x});
   var redes=[];rutas.forEach(function(r){var t=r.titulo,n=/instagram|hashtag/i.test(t)?'Instagram':/linkedin/i.test(t)?'LinkedIn':/facebook/i.test(t)?'Facebook':/maps/i.test(t)?'Google Maps':/directorio/i.test(t)?'':t.split(/[:(]/)[0].trim();if(n&&redes.indexOf(n)<0)redes.push(n)});['Instagram','LinkedIn','Web','Otro'].forEach(function(t){if(redes.indexOf(t)<0)redes.push(t)});
-  var Q=preguntas(),ex=exclusionesFicha(),N=iaCantidad(),ya=p.iaEvitar===false?[]:iaYaTengo(),extra=String(p.iaExtra||'').trim();
+  var Q=preguntas(),ex=exclusionesFicha(),N=iaCantidad(),total=delPerfil().length,ya=p.iaEvitar===false?[]:iaYaTengo(),extra=String(p.iaExtra||'').trim();
   var contacto=soloEmp?'Para cada persona, su contacto es su perfil de LinkedIn (o el que use públicamente para temas de trabajo). No busques teléfonos ni correos personales.':
     'Para cada persona, busca su contacto PÚBLICO fuera del directorio: su Instagram o LinkedIn, el enlace de su bio, su página web y su ficha de Google Maps. Anota su WhatsApp o correo SOLO si la persona lo publica para recibir clientes. Nunca adivines ni completes números o correos.';
-  return ['Eres mi asistente de prospección. Necesito que busques en internet PERSONAS REALES que podrían ser mis clientes, y me entregues el resultado en un formato que pueda pegar en mi app.','',
+  return ['Eres mi asistente de prospección. Necesito que busques en internet PERSONAS REALES que podrían ser mis clientes, y me entregues el resultado en un formato que pueda subir a mi app.','',
    'QUÉ OFREZCO','- '+(p.oferta||'[escribe tu oferta en la app]')+(p.precio?' (precio aproximado: '+p.precio+')':''),'',
    'A QUIÉN BUSCO (mi cliente ideal)','- '+gen+'. Tipo de cliente: '+cat+'.',
    tiposN.length?'- Rol o profesión: '+tiposN.join(', ')+'.':'',
    p.cliente?'- Cómo es: '+p.cliente:'',p.problema?'- Su problema, con sus palabras: '+p.problema:'',
    mom.length?'- Momento en que está: '+mom.join('; ')+'.':'',
-   '- Lugar: '+(nombresPaises()||p.lugar||'Latinoamérica')+(p.lugar?' (ej: '+p.lugar+')':'')+'. Idioma: '+(IDIOMAS.filter(function(x){return x[0]===idiomaBus()})[0]||IDIOMAS[0])[1].toLowerCase()+'.',
+   '- País: '+(nombresPaises()||'Latinoamérica')+'. Idioma: '+(IDIOMAS.filter(function(x){return x[0]===idiomaBus()})[0]||IDIOMAS[0])[1].toLowerCase()+'.',
    p.palabras?'- Se presenta con palabras como: '+p.palabras+'.':'','',
    'SEÑALES DE QUE SÍ ES (dale más puntaje)'].concat(senalesSi().length?['- Su perfil dice cosas como: '+senalesSi().join(', ')+'.']:[],K.si.map(function(x){return '- '+x}),['',
-   'QUIÉN NO ES (descártalo)'],ex.length?['- Quienes mencionan: '+ex.join(', ')+'.']:[],K.no.map(function(x){return '- '+x}),
-   ya.length?['- Personas que ya tengo (no las repitas): '+ya.join('; ')+'.']:[],['',
-   'DÓNDE BUSCAR (en este orden)'],rutasTxt,[(rutasTxt.length+1)+'. '+contacto,'',
+   'QUIÉN NO ES (descártalo)'],ex.length?['- Quienes mencionan: '+ex.join(', ')+'.']:[],K.no.map(function(x){return '- '+x}),['',
+   'CUÁNTAS','- '+(total?'Ya tengo '+total+' personas en mi lista. ':'')+'Encuéntrame '+N+' personas NUEVAS. Si encuentras menos que cumplan, entrega solo las que sí cumplen.','',
+   'PLAN DE BÚSQUEDA DE HOY','Ciudad de hoy: '+(ch||'mi país')+'.','Recorre estas fuentes en este orden. Cuando una ya no te dé personas nuevas, pasa a la siguiente:'],rutasTxt,
+   [(rutasTxt.length+1)+'. '+contacto],agot.length?['Estas fuentes ya se agotaron en '+ch+', no las uses: '+agot.map(function(r){return r.titulo}).join(', ')+'.']:[],['',
+   'SI SE ACABAN LAS FUENTES','- Antes de seguir, investiga dónde se juntan o se publicitan estas personas en '+(ch||'mi país')+': directorios, asociaciones o gremios, centros, ferias, eventos, grupos o comunidades. Cuéntame cuáles encontraste y busca personas ahí.',
+   otras.length?'- Si tampoco quedan personas nuevas en '+ch+', sigue con estas ciudades en orden: '+otras.join(', ')+'.':'- Si tampoco quedan personas nuevas, dímelo y propón 3 ciudades o lugares cercanos donde seguir.','',
+   'CUANDO TE PIDA MÁS','- Si te escribo MÁS, pregúntame: "¿Sigo en '+(ch||'el mismo lugar')+' o cambio de ciudad?". Después continúa el plan desde donde quedaste, sin repetir personas.','',
    extra?'MIS INDICACIONES EXTRA':'',extra?extra:'',extra?'':'',
    'REGLAS IMPORTANTES','- No inventes personas, enlaces, frases ni datos. Cada persona debe tener un enlace real que hayas visitado.','- Si no pudiste confirmar algo, ponlo como "por verificar".',
    '- Para cada contacto indica dónde lo encontraste. Si no lo encontraste publicado, deja el campo vacío.','- Si no puedes buscar en internet, dímelo y no entregues una lista inventada.',
-   '- Busca hasta '+N+' personas. Si encuentras menos que cumplan, entrega solo las que sí cumplen.','- No repitas personas.','',
+   '- No repitas personas: ni las de esta conversación ni las de la lista "Ya tengo" del final.','',
    'CALIFICACIÓN','Para cada persona responde estas 3 preguntas con sí o no:','1. '+Q[0],'2. '+Q[1],'3. '+Q[2],'Dale un puntaje de 0 a 100: más alto si las 3 son sí y tiene varias señales de que sí es.','',
    'FORMATO DE RESPUESTA','1. En el chat, escribe solo 2 o 3 líneas con lo que encontraste y qué limitó la búsqueda.',
    '2. Entrégame el resultado como un ARCHIVO DESCARGABLE llamado prospectos.json, con todas las personas juntas. Así no se pierde ninguna.',
    '3. Si no puedes crear archivos, escribe el JSON en el chat en bloques de 10 personas, cerrando bien cada bloque, y al final escribe "Escribe SIGUE para ver más". Cuando te escriba SIGUE, entrega el siguiente bloque.',
-   '4. Usa exactamente este formato, sin cambiar los nombres de los campos:','',
-   '{"fuente":"prompt IA","prospectos":[{"nombre":"","enlace":"https://...","red":"'+redes.join(' | ')+'","instagram":"","whatsapp":"","email":"","contacto_fuente":"","ciudad":"","ofrece":"","senales":[""],"respuestas":["sí","sí","sí"],"puntaje":85,"por_que":"","verificado":true}],"descartados":[{"nombre":"","enlace":"","motivo":""}]}'
-   ]).filter(function(x,i,a){if(x!=='')return true;if(a[i-1]==='')return false;var k=i+1;while(a[k]==='')k++;return !/^- /.test(a[k]||'')}).join('\n')}
+   '4. En "fuentes" anota cada lugar donde buscaste: cuántas personas nuevas te dio, si se agotó (true/false) y si es un lugar nuevo que descubriste investigando (true/false), con su enlace.',
+   '5. Usa exactamente este formato, sin cambiar los nombres de los campos:','',
+   '{"fuente":"prompt IA","ciudad":"'+(ch||'')+'","ciudad_agotada":false,"fuentes":[{"nombre":"","url":"https://...","nuevas":0,"agotada":false,"descubierta":false}],"prospectos":[{"nombre":"","enlace":"https://...","red":"'+redes.join(' | ')+'","instagram":"","whatsapp":"","email":"","contacto_fuente":"","ciudad":"","ofrece":"","senales":[""],"respuestas":["sí","sí","sí"],"puntaje":85,"por_que":"","verificado":true}],"descartados":[{"nombre":"","enlace":"","motivo":""}]}'
+   ],ya.length?['','YA TENGO (no las repitas)'].concat(ya.map(function(x){return '- '+x})):[]).filter(function(x,i,a){if(x!=='')return true;if(a[i-1]==='')return false;var k=i+1;while(a[k]==='')k++;return !/^- /.test(a[k]||'')||/^(CUÁNTAS|YA TENGO)/.test(a[i-1]||'')}).join('\n')}
+function leerMetaIA(txt){txt=String(txt||'');var m={};
+  try{var a=txt.indexOf('{'),b=txt.lastIndexOf('}');var d=JSON.parse(txt.slice(a,b+1));return {ciudad:d.ciudad,agotada:d.ciudad_agotada===true,fuentes:Array.isArray(d.fuentes)?d.fuentes:[]}}catch(e){}
+  var pk=txt.indexOf('"prospectos"'),c=(pk>-1?txt.slice(0,pk):'').match(/"ciudad"\s*:\s*"([^"]*)"/);if(c)m.ciudad=c[1];m.agotada=/"ciudad_agotada"\s*:\s*true/.test(txt);m.fuentes=[];
+  var k=txt.indexOf('"fuentes"');if(k>-1){var i=txt.indexOf('[',k),n=0,enS=false,e2=false,j=i;for(;i>-1&&j<txt.length;j++){var ch=txt[j];if(enS){if(e2)e2=false;else if(ch==='\\')e2=true;else if(ch==='"')enS=false;continue}
+    if(ch==='"')enS=true;else if(ch==='[')n++;else if(ch===']'){n--;if(n===0)break}}try{m.fuentes=JSON.parse(txt.slice(i,j+1))}catch(e){}}
+  return m}
+function registrarPlan(metas,nuevas,ya){var P=planIA(),c='',fu=[],agot=false;
+  metas.forEach(function(m){if(m.ciudad&&!c)c=String(m.ciudad).trim();fu=fu.concat(m.fuentes||[]);if(m.agotada)agot=true});
+  c=c||ciudadHoy();var nc=norm(c),desc=[];
+  P.hist.push({f:hoy(),c:c,n:nuevas,ya:ya});if(P.hist.length>120)P.hist=P.hist.slice(-120);
+  fu.forEach(function(x){if(!x||!x.nombre)return;var k=nc+'|'+norm(x.nombre),o=P.fuentes[k]||{n:0};o.n+=Number(x.nuevas)||0;o.agotada=x.agotada===true;o.f=hoy();P.fuentes[k]=o;
+    if(x.descubierta===true&&/^https?:\/\//.test(String(x.url||''))&&!P.desc.some(function(d){return d.url===x.url||norm(d.nombre)===norm(x.nombre)})){
+      var dd={nombre:String(x.nombre).slice(0,80),url:String(x.url),c:c,f:hoy()};P.desc.push(dd);desc.push(dd);
+      try{SB.from('pi_sugerencias').insert({nicho:categoria()||'independiente',titulo:dd.nombre,url:dd.url,que:'Descubierta por la IA de un alumno en '+c,ciudad:c}).then(function(){},function(){})}catch(e){}}});
+  var ult=P.hist.filter(function(h){return norm(h.c)===nc}).slice(-2);
+  if(agot||(ult.length===2&&ult.every(function(h){return h.n<3})))P.agotadas[nc]=true;
+  Store.meta();return {c:c,desc:desc,agotada:!!P.agotadas[nc],sig:ciudadSugerida()}}
 function hojaIAAjustar(){var p=S.meta.perfil,N=iaCantidad(),ya=iaYaTengo().length;
   return '<div class="barra"><button data-act="cerrar">‹ Volver</button></div><div class="wrap"><section class="sec"><span class="eyebrow">Búsqueda con tu IA</span><h2>Tu prompt</h2>'+
    '<p class="nota">Se arma solo con tu perfil <b>'+esc(perfilAct().nombre)+'</b>: tu oferta, tu cliente, sus señales, tus países, tus rutas y tus 3 preguntas. Si cambias tu perfil, el prompt cambia.</p>'+
+   '<div class="campo"><span>¿Dónde buscamos hoy?</span><div class="opcs" role="group" aria-label="Ciudad de hoy">'+ciudadesPlan().map(function(c){var ag=planIA().agotadas[norm(c)];return '<button type="button" class="opc" data-act="ia-ciudad" data-v="'+esc(c)+'" aria-pressed="'+(norm(c)===norm(ciudadHoy()))+'">'+esc(c)+(ag?' · agotada':'')+'</button>'}).join('')+'</div>'+
+     '<div class="fila" style="gap:6px"><input type="text" id="ia-nueva-ciudad" placeholder="Otra ciudad o comuna" style="flex:1;min-width:0"><button type="button" class="ba" data-act="ia-ciudad-add">Agregar</button></div>'+
+     (planIA().agotadas[norm(ciudadHoy())]?'<p class="nota" style="margin:0">Elegiste una ciudad agotada: tu IA va a investigar lugares nuevos ahí. <button type="button" class="opc" data-act="ia-reactivar" data-v="'+esc(ciudadHoy())+'">Quitar marca de agotada</button></p>':'')+
+     (planIA().hist.length?'<p class="nota" style="margin:0">Últimas búsquedas: '+planIA().hist.slice(-3).reverse().map(function(h){return esc(h.f.slice(5).split('-').reverse().join('/'))+' · '+esc(h.c)+' · '+h.n+' nuevas'}).join(' — ')+'</p>':'')+'</div>'+
    '<div class="campo"><span>¿Cuántas personas quieres?</span><div class="opcs" role="group" aria-label="Cantidad">'+[10,20,30].map(function(n){return '<button type="button" class="opc" data-act="ia-cant" data-v="'+n+'" aria-pressed="'+(n===N)+'">'+n+'</button>'}).join('')+'</div></div>'+
    '<label class="campo" for="ia-evitar" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ia-evitar" data-iaevitar="1"'+(p.iaEvitar===false?'':' checked')+'> No repetir a quienes ya tengo en la app'+(ya?' ('+ya+')':'')+'</label>'+
    '<label class="campo" for="ia-extra">Mis indicaciones extra<small>Opcional. Ej: "Solo personas que atiendan online", "Prioriza Viña del Mar", "Busca también en grupos de Facebook".</small><textarea id="ia-extra" data-fperfil="iaExtra" style="min-height:80px">'+esc(p.iaExtra||'')+'</textarea></label>'+
@@ -686,7 +774,7 @@ function aProspecto(o){var ig=String(o.instagram||'').trim(),en=String(o.enlace|
   var canal=/instagram/i.test(ig||en)?'instagram':/linkedin/i.test(en)?'linkedin':/facebook/i.test(en)?'facebook':wa?'whatsapp':'otro';
   var pts=Math.max(0,Math.min(100,Number(o.puntaje)||0)),v=Math.round(pts/20);
   var notas=[o.ofrece,o.ciudad,(o.senales||[]).length?'Señales: '+o.senales.join(' · '):'',o.email?'Correo: '+o.email:'',o.contacto_fuente?'Contacto: '+o.contacto_fuente:'',o.verificado===false?'⚠ Por verificar':''].filter(Boolean).join('\n');
-  return normal({id:nuevoId(),nombre:String(o.nombre).slice(0,80),canal:canal,perfil:/instagram/i.test(ig)?ig:en,link:en,telefono:wa,notas:notas,estado:'revisar',grupo:'nueva',
+  return normal({id:nuevoId(),nombre:String(o.nombre).slice(0,80),canal:canal,perfil:/instagram/i.test(ig)?ig:en,link:en,telefono:wa,email:String(o.email||'').trim(),ciudad:String(o.ciudad||''),notas:notas,estado:'revisar',grupo:'nueva',
     etiquetas:['IA'+(red&&red.indexOf('|')<0?' · '+red:'')],origen:'ia',calificado:pts>0,ptsIA:pts||null,n:v,a:v,c:v,motivo:o.por_que?'Según tu IA: '+o.por_que:'',perfilId:S.meta.perfilActivo||''})}
 function hojaIA(){var d=hoja;
   return '<div class="barra"><button data-act="cerrar">‹ Volver</button></div><div class="wrap"><section class="sec"><span class="eyebrow">Búsqueda con tu IA</span><h2>Subir resultado de mi IA</h2>'+
@@ -695,16 +783,19 @@ function hojaIA(){var d=hoja;
    '<details class="desp"'+(d.texto?' open':'')+'><summary>¿Tu IA no te dio archivo? Pega el texto aquí</summary>'+
    '<label class="campo" for="ia-txt"><span hidden>Respuesta de tu IA</span><textarea id="ia-txt" style="min-height:160px" placeholder="Pega aquí la respuesta completa">'+esc(d.texto||'')+'</textarea></label>'+
    '<div><button class="btn sec2" data-act="ia-leer">Leer y agregar a mi lista</button></div></details></section>'+
-   (d.res?'<section class="sec"><h3>'+d.res.nuevas+' agregadas'+(d.res.ya?' · '+d.res.ya+' ya estaban':'')+'</h3>'+(d.res.cortado?'<p class="nota" style="color:var(--cal)">Parece que la respuesta venía cortada: agregué a las personas completas. Para las que faltan, pídele a tu IA el archivo prospectos.json o escríbele SIGUE y súbelo o pégalo aquí.</p>':'')+
+   (d.res?'<section class="sec"><h3>'+d.res.nuevas+' agregadas'+(d.res.ya?' · '+d.res.ya+' ya estaban':'')+'</h3>'+(d.res.plan?'<div class="panel" style="display:flex;flex-direction:column;gap:4px"><b>📍 Búsqueda en '+esc(d.res.plan.c)+'</b>'+
+       (d.res.plan.desc.length?'<p class="nota" style="margin:0">Tu IA descubrió lugares nuevos: <b>'+d.res.plan.desc.map(function(x){return esc(x.nombre)}).join(', ')+'</b>. Quedaron guardados en tus rutas y la app los usará la próxima vez.</p>':'')+
+       (d.res.plan.agotada?'<p class="nota" style="margin:0">'+esc(d.res.plan.c)+' ya casi no da personas nuevas. '+(d.res.plan.sig&&norm(d.res.plan.sig)!==norm(d.res.plan.c)?'La próxima búsqueda será en <b>'+esc(d.res.plan.sig)+'</b>.':'Agrega otra ciudad en tu prompt para seguir.')+'</p>':'<p class="nota" style="margin:0">La próxima búsqueda sigue en '+esc(d.res.plan.sig||d.res.plan.c)+', sin repetir a nadie.</p>')+'</div>':'')+
+     (d.res.cortado?'<p class="nota" style="color:var(--cal)">Parece que la respuesta venía cortada: agregué a las personas completas. Para las que faltan, pídele a tu IA el archivo prospectos.json o escríbele SIGUE y súbelo o pégalo aquí.</p>':'')+
      '<div class="lista">'+d.res.items.map(function(x){return '<div class="fp"><div class="fp-f"><span class="av" style="background:#6B6478">'+esc(iniciales(x.nombre))+'</span><div style="flex:1;min-width:0"><b>'+esc(x.nombre)+'</b><p class="nota">'+esc((x.ciudad||'')+(x.puntaje?' · '+x.puntaje+' pts':''))+'</p></div><span class="chip">'+(x.ya?'Ya estaba':'Por revisar')+'</span></div></div>'}).join('')+'</div>'+
      '<div class="trio" style="grid-template-columns:1fr 1fr"><button type="button" data-act="cerrar">Listo</button><button type="button" class="si" data-act="revisar-ir">Revisarlas ahora</button></div></section>':'')+'</div>'}
 function pegarIA(){var t=$('#ia-txt');agregarIA([t?t.value:''],'texto')}
-function agregarIA(textos,de){var r={lista:[],cortado:false};textos.forEach(function(x){var q=leerIA(x);r.lista=r.lista.concat(q.lista);if(q.cortado&&q.lista.length)r.cortado=r.cortado||!/\]\s*}\s*$/.test(String(x).trim())});
+function agregarIA(textos,de){var r={lista:[],cortado:false},metas=textos.map(leerMetaIA);textos.forEach(function(x){var q=leerIA(x);r.lista=r.lista.concat(q.lista);if(q.cortado&&q.lista.length)r.cortado=r.cortado||!/\]\s*}\s*$/.test(String(x).trim())});
   if(!r.lista.length){toast(de==='archivo'?'No encontré personas en ese archivo. Revisa que sea el que te dio tu IA.':'No encontré personas en el texto. Pega la respuesta completa de tu IA.');return}
   var items=[],nuevas=[],ya=0;r.lista.forEach(function(o){var en=String(o.enlace||'').toLowerCase().replace(/\/$/,'');
-    var dup=en&&lista().some(function(p){return [p.perfil,p.link].some(function(x){return x&&String(x).toLowerCase().replace(/\/$/,'')===en})});
+    var dup=en?lista().some(function(p){return [p.perfil,p.link].some(function(x){return x&&String(x).toLowerCase().replace(/\/$/,'')===en})}):lista().some(function(p){return norm(p.nombre)===norm(o.nombre)});
     if(dup){ya++;items.push(Object.assign({},o,{ya:true}));return}var np=aProspecto(o);anota(np,'Agregado desde tu IA');S.pros[np.id]=np;nuevas.push(np);items.push(o)});
-  Store.muchos(nuevas);if(!hoja||hoja.tipo!=='ia')hoja={tipo:'ia'};hoja.texto='';hoja.res={nuevas:nuevas.length,ya:ya,items:items,cortado:r.cortado};pintaHoja();render();toast(nuevas.length+' personas agregadas a '+nombreFija('revisar')+'.')}
+  Store.muchos(nuevas);if(!hoja||hoja.tipo!=='ia')hoja={tipo:'ia'};hoja.texto='';hoja.res={nuevas:nuevas.length,ya:ya,items:items,cortado:r.cortado,plan:registrarPlan(metas,nuevas.length,ya)};pintaHoja();render();toast(nuevas.length+' personas agregadas a '+nombreFija('revisar')+'.')}
 /* ---------- Guardar rápido: reconoce perfiles, fichas, WhatsApp y correos ---------- */
 function reconocer(txt){var out=[];
   String(txt||'').split(/\n/).map(function(l){return l.trim()}).filter(Boolean).forEach(function(l){
@@ -739,7 +830,8 @@ function guardarRapido(){var t=$('#gq-txt'),txt=t?t.value:'',R=reconocer(txt);if
 /* ---------- Las 3 preguntas para calificar (se definen en cada perfil) ---------- */
 function preguntasBase(){var C=cats(),w=palabraRuta(),si=senalesSi();
   var q2=si.length?'¿Muestra señales como "'+si.slice(0,2).join('" o "')+'"?':C.indexOf('empresa')>-1?'¿Tiene equipo a cargo?':C.indexOf('duena')>-1?'¿Tiene un negocio activo con clientes?':C.indexOf('particular')>-1?'¿Habla del problema que tú resuelves?':'¿Muestra que vende sesiones o servicios?';
-  return ['¿Se presenta como '+w+'?',q2,'¿Es una persona, no una empresa u organización?']}
+  var q3=C.indexOf('empresa')>-1&&C.indexOf('independiente')<0?'¿Tuvo actividad en LinkedIn en los últimos 3 meses (publicó, comentó o reaccionó)?':'¿Es una persona, no una empresa u organización?';
+  return ['¿Se presenta como '+w+'?',q2,q3]}
 function preguntas(){var p=S.meta.perfil.preguntas||[],b=preguntasBase();return [0,1,2].map(function(i){return String(p[i]||'').trim()||b[i]})}
 /* ---------- Búsqueda gratis: separa personas del texto de Google y les pone puntaje ---------- */
 function parsearGoogle(txt){
@@ -794,7 +886,7 @@ async function buscarAuto(){
   BUS.canal=canal;BUS.paso='';BUS.cargando=true;BUS.error='';BUS.resultados=null;render();
   try{
     var r=await fetch(CFG.puente.replace(/\/$/,'')+'/buscar',{method:'POST',headers:await cabeceras(),
-      body:JSON.stringify({textos:textos,canal:canal,modo:canal==='instagram'?modoIG():'',idioma:idiomaBus(),paises:paisesBus(),cantidad:BUS.cantidad,perfilCliente:textoPerfilCliente(),excluir:comas(filtrosDe(canal).excluir),
+      body:JSON.stringify({textos:textos,canal:canal,modo:canal==='instagram'?modoIG():'',idioma:idiomaBus(),paises:paisesBus(),cantidad:BUS.cantidad,perfilCliente:textoPerfilCliente(),lugares:lugares(),excluir:comas(filtrosDe(canal).excluir),
         filtro:canal==='instagram'?filtroSeg(filtrosDe(canal)):null})});
     var d=await r.json().catch(function(){return {}});
     if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));
@@ -839,6 +931,7 @@ function vBusqueda(){
    '<details class="grp"><summary>¿Cómo funciona esta búsqueda? <span class="cnt">ver</span></summary><ol class="senales">'+
      (hs?'<li>Apify busca en Instagram las publicaciones recientes con tus hashtags.</li>':'<li>Google busca en '+CANALES[c]+' páginas que tengan <b>todas</b> las palabras de cada línea, en cualquier parte'+(c==='instagram'?' que elegiste arriba':'')+'. Ej: "coach Latinoamérica" trae perfiles o publicaciones donde aparecen "coach" y "Latinoamérica".</li>')+
      (c==='instagram'?'<li>Para cada persona encontrada, Apify abre su perfil y lee su bio y seguidores (esto es lo que más cuesta).</li>':'')+
+     (c==='linkedin'?'<li><b>Primero trae a personas activas:</b> busca publicaciones de LinkedIn del último mes y te trae a quien las escribió (marcadas ✅ Activa). Así evitas perfiles abandonados.</li><li>Si faltan, completa con perfiles marcados ⚠️ Sin actividad confirmada: mira su "Actividad" antes de escribirles.</li>':'')+
      '<li>La app descarta organizaciones, competencia y lo que pusiste en "Excluir", y te muestra a quienes calzan, con los descartados y su motivo.</li></ol></details>'+
    vFiltros()+vSaldo()+'<p class="costo">'+(regActual()&&regActual().costo?'Tu última búsqueda usó '+fCred(regActual().costo)+' créditos. ':'')+'Esta búsqueda usará aprox. '+(BUS.cantidad<=5?'2 a 4':BUS.cantidad<=10?'4 a 8':'8 a 16')+' créditos. Tarda entre 2 y 5 minutos.</p>'+
    (BUS.paso==='validar'&&!BUS.cargando?vValidacion(canalActual())+
@@ -866,7 +959,7 @@ function vBusqueda(){
 }
 function normal(p){
   return Object.assign({nombre:'',canal:'otro',link:'',perfil:'',buscar:'',notas:'',n:0,a:0,c:0,calificado:false,motivo:'',mensaje:'',estado:'nuevo',
-    creado:hoy(),contactadaEn:'',respondioEn:'',clienteEn:'',proximoSeg:'',ultimoEnvio:'',seguimientos:0,origen:'manual',perfilId:'',telefono:'',grupo:'',etiquetas:[],dolor:'',acuerdo:'',citaEn:'',historial:[]},p);
+    creado:hoy(),contactadaEn:'',respondioEn:'',clienteEn:'',proximoSeg:'',ultimoEnvio:'',seguimientos:0,origen:'manual',perfilId:'',telefono:'',email:'',ciudad:'',grupo:'',etiquetas:[],dolor:'',acuerdo:'',citaEn:'',historial:[]},p);
 }
 
 /* ---------- Cálculos ---------- */
@@ -1111,10 +1204,91 @@ function grupo(t,nota,arr,subFn){
   if(!arr.length)return '';
   return '<section class="sec"><h3>'+t+'</h3>'+(nota?'<p class="nota">'+nota+'</p>':'')+'<div class="lista">'+arr.map(function(p){return tarjeta(p,subFn?subFn(p):'')}).join('')+'</div></section>';
 }
+/* ---------- Clientes por correo: Google Maps con correos + primer correo uno a uno desde tu correo ---------- */
+var BAJA_CORREO='—\nSi prefieres que no te vuelva a escribir, respóndeme "no, gracias" y no te escribo más.';
+var TOPE_CORREOS=20;
+function correoAsuntoBase(){return 'Una idea para {nombre}'}
+function correoCuerpoBase(){var p=S.meta.perfil;return 'Hola, ¿cómo estás?\n\nEncontré {nombre} buscando {rubro} en {ciudad} y me gustó lo que haces.\n\nTe escribo porque '+(p.oferta?'acompaño a personas como tú con esto: '+p.oferta.replace(/\.$/,'')+'.':'ayudo a personas como tú a conseguir más clientes.')+'\n\n¿Te gustaría que conversemos 15 minutos para ver si te puede servir? Si te hace sentido, respóndeme este correo y coordinamos.\n\nUn abrazo,\n{mi_nombre}'}
+function correoTexto(p){var P=S.meta.perfil,r=function(t){return String(t||'').replace(/\{nombre\}/g,p.nombre||'').replace(/\{ciudad\}/g,p.ciudad||ciudadHoy()||'').replace(/\{rubro\}/g,palabraRuta()).replace(/\{oferta\}/g,P.oferta||'').replace(/\{mi_nombre\}/g,S.meta.miNombre||'')};
+  var cuerpo=p.estado==='listo'||p.estado==='nuevo'||p.estado==='revisar'?(p.mensaje&&p.canal==='email'?p.mensaje:r(P.correoCuerpo||correoCuerpoBase())):r(p.mensajeSeg||mensajeBase(p));
+  return {asunto:r(P.correoAsunto||correoAsuntoBase()),cuerpo:cuerpo.replace(/\s+$/,'')+'\n\n'+BAJA_CORREO}}
+function correoLink(p){var c=correoTexto(p),to=encodeURIComponent(p.email||''),su=encodeURIComponent(c.asunto),bo=encodeURIComponent(c.cuerpo),app=S.meta.correoApp||'gmail';
+  return app==='outlook'?'https://outlook.office.com/mail/deeplink/compose?to='+to+'&subject='+su+'&body='+bo:app==='mail'?'mailto:'+(p.email||'')+'?subject='+su+'&body='+bo:'https://mail.google.com/mail/?view=cm&fs=1&to='+to+'&su='+su+'&body='+bo}
+async function enviarSysteme(p,etiqueta){var cfg=S.meta.systeme||{};if(!cfg.clave)throw new Error('Conecta Systeme.io en Mi cuenta.');
+  var r=await fetch(CFG.puente.replace(/\/$/,'')+'/systeme',{method:'POST',headers:await cabeceras(),body:JSON.stringify({clave:cfg.clave,email:p.email,nombre:p.nombre,etiqueta:etiqueta})});
+  var d=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));return d}
+function etiquetaFrio(){return ((S.meta.systeme||{}).etiquetaFrio||'primer-contacto-app').trim()||'primer-contacto-app'}
+async function enviarCorreoSysteme(ids){var ok=0,err='';BUS.coEnviando=true;render();
+  for(var i=0;i<ids.length;i++){var p=S.pros[ids[i]];if(!p||!p.email)continue;if(correosHoy()>=TOPE_CORREOS)break;
+    try{await enviarSysteme(p,etiquetaFrio());p.correoEn=hoy();p.systemeEn=p.systemeEn||hoy();if(p.estado==='revisar')p.estado='listo';mover(p,'enviada');anota(p,'Primer correo por Systeme.io (etiqueta '+etiquetaFrio()+')');Store.pro(p);ok++}
+    catch(e){err=String(e.message||e);break}}
+  BUS.coEnviando=false;render();toast(err?(ok?ok+' enviados. Luego falló: ':'')+err:ok+' enviados a tu Systeme.io. Tu secuencia les escribe.')}
+function correosHoy(){return lista().filter(function(x){return x.correoEn===hoy()}).length}
+function porCorreo(){return delPerfil().filter(function(x){return x.email&&(x.estado==='listo'||x.estado==='nuevo'||x.estado==='revisar')}).sort(function(a,b){return pts(b)-pts(a)})}
+function vCorreo(){var esSys=(S.meta.correoApp||'gmail')==='systeme',R=BUS.coRes,n=correosHoy(),L=porCorreo(),cant=BUS.coCant||20,cd=BUS.coCiudad||ciudadHoy()||'',P=S.meta.perfil,app=S.meta.correoApp||'gmail',sys=S.meta.systeme&&S.meta.systeme.clave;
+  var h='<section class="sec"><p class="nota">Para quienes prefieren escribir por correo. La app busca en Google Maps negocios y profesionales con <b>correo público</b>, y les escribes un primer correo desde tu Gmail, uno a uno (llega mejor a la bandeja de entrada), o desde tu Systeme.io.</p>'+vSaldo()+'</section>';
+  h+='<section class="sec"><div class="panel" style="display:flex;flex-direction:column;gap:8px"><b>1. Buscar en Google Maps</b>'+
+    '<label class="campo" for="co-q">¿Qué buscas?<input type="text" id="co-q" data-co="q" value="'+esc(BUS.coQ!=null?BUS.coQ:palabraRuta())+'"></label>'+
+    '<div class="campo"><span>¿Dónde?</span><div class="opcs">'+ciudadesPlan().map(function(c){return '<button type="button" class="opc" data-act="co-ciudad" data-v="'+esc(c)+'" aria-pressed="'+(norm(c)===norm(cd))+'">'+esc(c)+'</button>'}).join('')+'</div></div>'+
+    '<div class="campo"><span>¿Cuántos lugares revisar?</span><div class="opcs">'+[10,20,30].map(function(x){return '<button type="button" class="opc" data-act="co-cant" data-v="'+x+'" aria-pressed="'+(x===cant)+'">'+x+'</button>'}).join('')+'</div></div>'+
+    '<label class="campo" for="co-solo" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="co-solo" data-cosolo="1"'+(BUS.coSolo===false?'':' checked')+'> Solo los que tienen correo<small style="margin-left:4px">(desmárcalo para traer también los que tienen teléfono o WhatsApp)</small></label>'+
+    '<button class="btn" data-act="co-buscar"'+(BUS.coCargando?' disabled':'')+'>'+(BUS.coCargando?'Buscando en Google Maps… (puede tardar 1 o 2 minutos)':'Buscar en Google Maps · aprox. '+Math.max(1,Math.ceil(aCred(cant*0.004)))+' créditos')+'</button>'+
+    (BUS.coError?'<p class="error">'+esc(BUS.coError)+'</p>':'')+'</div></section>';
+  if(R){var conC=R.filter(function(x){return !x.hecho&&((x.correos&&x.correos.length)||x.telefono)});
+    h+='<section class="sec"><h3>'+R.length+(BUS.coSolo===false?' negocios':' con correo')+(BUS.coResumen?' de '+BUS.coResumen.encontrados+' lugares revisados':'')+'</h3>'+(R.length?'':'<p class="nota">Ninguno tenía correo público. Prueba con otra palabra u otra ciudad.</p>')+
+      '<div class="lista">'+R.map(function(x,i){return '<div class="fp"><div class="fp-f"><span class="av" style="background:#1F7A4D">✉</span><div style="flex:1;min-width:0"><b>'+esc(x.nombre)+'</b><small class="nota" style="display:block">'+esc([x.categoria,(x.correos||[])[0]||x.telefono||'sin contacto público',x.puntaje?'★ '+x.puntaje+' ('+x.resenas+')':''].filter(Boolean).join(' · '))+'</small></div>'+
+        (x.hecho?'<span class="chip">'+esc(x.hecho)+'</span>':'<button type="button" class="ba" data-act="co-guardar" data-v="'+i+'">Guardar</button>')+'</div></div>'}).join('')+'</div>'+
+      (conC.length>1?'<div><button class="btn" data-act="co-guardar-todos">Guardar los '+conC.length+'</button></div>':'')+'</section>'}
+  h+='<details class="sec grp"'+(BUS.coPlantilla?' open':'')+'><summary>2. Tu primer correo <span class="cnt">editar</span></summary>'+
+    '<p class="nota">Se arma solo para cada persona. Puedes usar {nombre}, {ciudad}, {rubro}, {oferta} y {mi_nombre}.</p>'+
+    '<label class="campo" for="co-firma">Tu nombre para firmar<input type="text" id="co-firma" data-cometa="miNombre" value="'+esc(S.meta.miNombre||'')+'"></label>'+
+    '<label class="campo" for="co-asunto">Asunto<input type="text" id="co-asunto" data-fperfil="correoAsunto" value="'+esc(P.correoAsunto||correoAsuntoBase())+'"></label>'+
+    '<label class="campo" for="co-cuerpo">Mensaje<textarea id="co-cuerpo" data-fperfil="correoCuerpo" style="min-height:200px">'+esc(P.correoCuerpo||correoCuerpoBase())+'</textarea></label>'+
+    '<p class="nota" style="white-space:pre-line;border-left:3px solid var(--borde,#E4DDEE);padding-left:8px">Al final se agrega siempre, por ley:\n'+esc(BAJA_CORREO)+'</p>'+
+'</details>';
+  h+='<section class="sec"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>3. Para escribir hoy</h3><small class="nota"><b>'+n+'</b> de '+TOPE_CORREOS+' correos hoy</small></div>'+
+    '<div class="avance" aria-hidden="true"><i style="width:'+Math.min(100,Math.round(n/TOPE_CORREOS*100))+'%"></i></div>'+
+    '<div class="campo"><span>Enviar desde</span><div class="opcs">'+[['gmail','Gmail'],['outlook','Outlook'],['mail','Mi app de correo'],['systeme','Systeme.io']].map(function(x){return '<button type="button" class="opc" data-act="co-app" data-v="'+x[0]+'" aria-pressed="'+(app===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+    (app==='systeme'?'<div class="panel" style="display:flex;flex-direction:column;gap:6px"><b>Cómo funciona con Systeme.io</b><p class="nota" style="margin:0">La app pasa a cada persona a tu Systeme.io con la etiqueta <b>'+esc(etiquetaFrio())+'</b>. En Systeme.io crea una regla: "cuando se agrega esta etiqueta → enviar este correo" y pega ahí tu texto. Systeme.io agrega solo el enlace para darse de baja.</p>'+
+      '<p class="nota" style="margin:0;color:var(--cal)">Ojo: Systeme.io pide que tus contactos hayan aceptado recibir correos. Si muchos te marcan como spam, puede pausar tus envíos. Ve de a poco.</p>'+
+      '<div class="fila"><button class="btn sec2" data-act="co-copiar">Copiar texto para Systeme.io</button>'+(sys?'':'<button class="btn" data-act="cuenta">Conectar Systeme.io</button>')+'</div></div>':'')+
+    (n>=TOPE_CORREOS?'<p class="nota" style="color:var(--cal)">Llegaste a '+TOPE_CORREOS+' correos hoy. Para cuidar tu correo y no caer en spam, sigue mañana. 💜</p>':'')+
+    (esSys?'<p class="nota">Toca <b>Enviar</b>: la app la pasa a tu Systeme.io con la etiqueta <b>'+esc(etiquetaFrio())+'</b> y tu secuencia le escribe. Queda en '+esc(nombreFija('contactada'))+'.</p>'+
+      (sys&&L.length>1&&n<TOPE_CORREOS?'<div><button class="btn" data-act="co-sys-todos"'+(BUS.coEnviando?' disabled':'')+'>'+(BUS.coEnviando?'Enviando…':'Enviar a '+Math.min(L.length,TOPE_CORREOS-n)+' con Systeme.io')+'</button></div>':'')+
+      (sys?'':'<p class="nota" style="color:var(--cal)">Primero conecta Systeme.io en Mi cuenta.</p>'):
+     '<p class="nota">Toca <b>Escribir</b>: se abre tu correo con todo listo y solo tocas Enviar. La app la pasa a '+esc(nombreFija('contactada'))+' y te avisa el seguimiento.</p>')+
+    (L.length?'<div class="lista">'+L.slice(0,30).map(function(x){return '<div class="fp"><div class="fp-f"><button type="button" class="fp-n" data-act="abrir" data-v="'+esc(x.id)+'"><span class="av" style="background:#6B6478">'+esc(iniciales(x.nombre))+'</span><span style="min-width:0"><b>'+esc(x.nombre)+'</b><small>'+esc(x.email)+'</small></span></button>'+
+      (n>=TOPE_CORREOS?'':esSys?(sys?'<button type="button" class="ba" data-act="co-sys" data-v="'+esc(x.id)+'"'+(BUS.coEnviando?' disabled':'')+'>Enviar</button>':''):'<a class="ba" style="text-decoration:none;display:flex;align-items:center" href="'+esc(correoLink(x))+'" target="_blank" rel="noopener" data-act="co-escribir" data-v="'+esc(x.id)+'">Escribir</a>')+'</div></div>'}).join('')+'</div>':'<p class="nota">Aún no tienes personas con correo en este perfil. Busca arriba, o agrega el correo en la ficha de una persona.</p>')+'</section>';
+  h+='<section class="sec"><div class="panel" style="display:flex;flex-direction:column;gap:6px"><b>4. Cuando te respondan que sí</b><p class="nota" style="margin:0">'+(sys?'Abre a esa persona y toca <b>Pasar a Systeme.io</b>: entra a tu lista con la etiqueta <b>'+esc(S.meta.systeme.etiqueta||'prospecto-app')+'</b> y tu secuencia hace el seguimiento.':'Si usas Systeme.io, conéctalo en Mi cuenta: con un toque pasas a quienes dijeron que sí a tu lista de correos, con una etiqueta.')+'</p>'+
+    (sys?'':'<div><button class="btn sec2" data-act="cuenta">Conectar Systeme.io</button></div>')+'</div></section>';
+  return h}
+async function buscarCorreo(){var q=String(BUS.coQ!=null?BUS.coQ:palabraRuta()).trim(),cd=BUS.coCiudad||ciudadHoy()||'',pais=nombresPaises().split(',')[0]||'';
+  if(!CFG.puente){toast('Falta la dirección del puente de búsqueda.');return}
+  if(saldoCred()<=0){toast('Se acabaron tus créditos. Pídele más a tu mentora.');return}
+  if(q.split(/\s+/).length<1||!q){toast('Escribe qué buscas.');return}if(!cd){toast('Elige una ciudad.');return}
+  BUS.coCargando=true;BUS.coError='';render();
+  try{var r=await fetch(CFG.puente.replace(/\/$/,'')+'/maps',{method:'POST',headers:await cabeceras(),body:JSON.stringify({texto:q,lugar:cd+(pais&&norm(cd).indexOf(norm(pais))<0?', '+pais:''),cantidad:BUS.coCant||20,soloCorreo:BUS.coSolo!==false,idioma:idiomaBus()})});
+    var d=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));
+    BUS.coRes=(d.resultados||[]).map(function(x){var ya=lista().some(function(p){return p.email&&x.correos.indexOf(String(p.email).toLowerCase())>-1});if(ya)x.hecho='Ya estaba';return x});BUS.coResumen=d.resumen||null;
+    S.meta.gastoUsd=gastadoUsd()+(Number(d.costoUsd)||0);
+    registro().unshift({id:nuevoId(),fecha:hoy(),canal:'maps',pedidos:BUS.coCant||20,encontrados:BUS.coRes.length,revisados:(d.resumen&&d.resumen.encontrados)||0,costo:Number(d.costoUsd)||0,agregados:0,noCalza:{}});Store.meta();
+  }catch(e){BUS.coError=/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))?'Se cortó la conexión mientras buscaba. Inténtalo de nuevo.':String(e.message)}
+  BUS.coCargando=false;render()}
+function guardarCorreo(i){var x=(BUS.coRes||[])[i];if(!x||x.hecho)return null;var C0=(x.correos||[])[0]||'';if(!C0&&!x.telefono&&!x.web&&!x.instagram)return null;
+  var np=normal({id:nuevoId(),nombre:String(x.nombre).slice(0,80),canal:C0?'email':x.telefono?'whatsapp':x.instagram?'instagram':'otro',email:C0,ciudad:x.ciudad||'',telefono:x.telefono||'',link:x.web||x.mapa||'',perfil:x.instagram||x.web||x.mapa||'',
+    notas:[x.categoria,x.direccion,x.web?'Web: '+x.web:'',x.mapa?'Google Maps: '+x.mapa:'',(x.correos||[]).length>1?'Otros correos: '+x.correos.slice(1).join(', '):'',x.puntaje?'★ '+x.puntaje+' ('+x.resenas+' reseñas)':''].filter(Boolean).join('\n'),
+    origen:'correo',estado:'listo',grupo:'nueva',etiquetas:[C0?'Correo · Google Maps':'Google Maps'],perfilId:S.meta.perfilActivo||''});
+  anota(np,'Agregado desde Google Maps (correo)');S.pros[np.id]=np;x.hecho='Guardado';return np}
+function tarjetaBusqueda(){var h='';
+  if(S.meta.plan){var bh=busquedaHoy();
+    h+=bh.length?'<section class="sec"><p class="nota" style="margin:0">🔎 Búsqueda de hoy hecha: <b>'+bh.reduce(function(s2,x){return s2+x.n},0)+' personas nuevas</b> en '+esc(bh[bh.length-1].c)+'. <button type="button" class="opc" data-act="ia-ajustar">Buscar más</button></p></section>':
+      '<section class="sec"><div class="panel" style="display:flex;flex-direction:column;gap:8px"><b>🔎 Tu búsqueda de hoy</b><p class="nota" style="margin:0">'+esc(ciudadHoy()||'Tu país')+' · '+iaCantidad()+' personas nuevas · con tu propia IA. La app ya sabe dónde buscar.</p>'+
+      '<div class="fila"><button class="btn" data-act="ia-copiar">1. Copiar prompt de hoy</button><button class="btn sec2" data-act="ia-pegar">2. Subir archivo</button></div><div><button type="button" class="ba" data-act="ia-ajustar">Cambiar ciudad o cantidad</button></div></div></section>'}
+  return h}
 function vHoy(){
   var L=lista(),p=S.meta.perfil;
-  if(!L.length&&!p.cliente.trim())return vacio('Empieza por tu cliente ideal','Cuéntale a la app a quién ayudas. Con eso decide dónde buscar y qué señales mirar.','Definir mi cliente ideal','tab','perfil');
-  if(!L.length)return vacio('Aún no hay prospectos','Importa tu lista (por ejemplo, tus etiquetas de WhatsApp) o busca personas nuevas.','Ir a Mis prospectos','tab','prospectos');
+  if(!L.length&&!p.cliente.trim())return tarjetaEnvios()+vacio('Empieza por tu cliente ideal','Cuéntale a la app a quién ayudas. Con eso decide dónde buscar y qué señales mirar.','Definir mi cliente ideal','tab','perfil');
+  if(!L.length)return tarjetaEnvios()+tarjetaBusqueda()+vacio('Aún no hay prospectos','Importa tu lista (por ejemplo, tus etiquetas de WhatsApp) o busca personas nuevas.','Ir a Mis prospectos','tab','prospectos');
   var A=L.filter(function(x){return grupoDe(x)!=='fuera'}),H=hoy();
   var env=L.filter(function(x){return x.ultimoEnvio===H}).length,meta=S.meta.metaDiaria||5;
   var citas=A.filter(function(x){var em=etapaMedio(x.estado);return em&&em.fecha&&x.citaEn&&x.citaEn>=H&&x.citaEn<=enDias(1)});
@@ -1128,6 +1302,7 @@ function vHoy(){
   var bloque=function(t,nota,arr,sub,acc){if(!arr.length)return '';return '<section class="sec"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>'+t+'</h3><small class="nota">'+nota+'</small></div><div class="lista">'+arr.map(function(x){return filaP(x,sub(x),acc(x))}).join('')+'</div></section>'};
   var h='<section class="sec"><span class="eyebrow">Hoy te toca</span><h2>'+env+' de '+meta+' mensajes nuevos enviados</h2>'+
     '<div class="avance" aria-hidden="true"><i style="width:'+Math.min(100,Math.round(env/meta*100))+'%"></i></div>'+(env>=meta?'<p class="nota">Meta de hoy cumplida. Lo que queda puede esperar a mañana. 💜</p>':'')+'</section>';
+  h+=tarjetaEnvios()+tarjetaBusqueda();
   var agenda=citas.length+conv.length+segs.length+volver.length;
   h+=bloque('Sesiones de hoy y mañana','Confirma la hora',citas,function(x){return nombreEtapa(x.estado)+' · '+x.citaEn},function(){return {act:'abrir',label:'Abrir',sec:true}});
   h+=bloque('Te respondieron','Va primero',conv,function(x){return nombreEtapa(x.estado)+(x.acuerdo?' · '+x.acuerdo:'')},function(){return {act:'abrir',label:'Abrir',sec:true}});
@@ -1150,8 +1325,9 @@ function vEncontrar(){
     '<div><button class="btn sec2" data-act="nuevo" style="min-height:38px;padding:8px 12px;font-size:.85rem">+ Agregar uno a mano</button></div></section>';
   h+='<div class="info-canales">Según nuestra experiencia, tus mejores oportunidades para encontrar clientes calificados son:<ol>'+pl.canales.map(function(c){return '<li><b>'+CANALES[c.canal]+'</b>: '+esc(c.porque)+'</li>'}).join('')+'</ol>Tenlo en cuenta al momento de buscar desde esta app.</div>';
   var vis=BUS.vista||'pagada';
-  h+='<div role="tablist" aria-label="Tipo de búsqueda" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="opc" role="tab" data-act="bus-vista" data-v="pagada" aria-pressed="'+(vis==='pagada')+'" style="border-radius:12px">💳 Automática<br><small style="opacity:.8">con costo</small></button><button type="button" class="opc" role="tab" data-act="bus-vista" data-v="gratis" aria-pressed="'+(vis==='gratis')+'" style="border-radius:12px">🆓 Gratis<br><small style="opacity:.8">tú buscas, la app ordena</small></button></div>';
-  h+=vis==='gratis'?vGratis():vBusqueda();
+  h+='<div role="tablist" aria-label="Tipo de búsqueda" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'+
+    [['pagada','💳 Automática','con costo'],['gratis','🆓 Manual','tú buscas, la app ordena'],['correo','📍 Maps y correo','negocios locales']].map(function(x){return '<button type="button" class="opc" role="tab" data-act="bus-vista" data-v="'+x[0]+'" aria-pressed="'+(vis===x[0])+'" style="border-radius:12px;padding:8px 6px;font-size:.85rem">'+x[1]+'<br><small style="opacity:.8">'+x[2]+'</small></button>'}).join('')+'</div>';
+  h+=vis==='gratis'?vGratis():vis==='correo'?vCorreo():vBusqueda();
   h+='<details class="sec grp"><summary>Cómo reconocer a un buen prospecto <span class="cnt">ver</span></summary>'+DIMS.map(function(d){
     return '<div class="panel"><b>'+d[2]+'</b><ul class="senales">'+pl.senales[d[1]].map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ul></div>'}).join('')+'</details>';
   return h;
@@ -1168,7 +1344,7 @@ function listaPros(){
 function vProspectos(){
   var L=lista(),f=S.filtro||'todos',g=S.fg||'todos';
   var h='<section class="sec"><span class="eyebrow">Mis prospectos</span><h2>'+L.length+' en tu lista</h2>'+
-    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button></div></section>';
+    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button>'+(esAdmin()&&L.length?'<button class="btn sec2" data-act="env-abrir">🎁 Enviar a una alumna</button>':'')+'</div></section>';
   if(!L.length)return h+'<p class="nota">Agrega personas una por una, importa una lista (por ejemplo tus etiquetas de WhatsApp) o búscalas en Encontrar.</p>';
   var cnt=function(id){return L.filter(function(x){return x.estado===id||(id==='listo'&&x.estado==='nuevo')}).length};
   h+='<section class="sec"><small class="nota">Tu camino de venta · toca una etapa para ver a esas personas</small><div class="embudo">'+[['revisar',nombreFija('revisar')]].concat(camino()).map(function(e){
@@ -1300,6 +1476,7 @@ function pintaHoja(){
   if(hoja.tipo==='guardar'){el.innerHTML=hojaGuardar();return}
   if(hoja.tipo==='ia'){el.innerHTML=hojaIA();return}
   if(hoja.tipo==='ia-ajustar'){el.innerHTML=hojaIAAjustar();return}
+  if(hoja.tipo==='enviar'){el.innerHTML=hojaEnviar();return}
   if(hoja.tipo==='ia-prompt'){el.innerHTML='<div class="barra"><button data-act="cerrar">‹ Volver</button></div><div class="wrap"><section class="sec"><h2>Tu prompt</h2><p class="nota">Selecciónalo todo y cópialo.</p><textarea style="min-height:420px" readonly>'+esc(promptIA())+'</textarea></section></div>';return}
   if(hoja.tipo==='rutas-admin'){el.innerHTML=hojaRutasAdmin();return}
   if(hoja.tipo==='proceso'){el.innerHTML=hojaProceso();return}
@@ -1325,7 +1502,7 @@ function pintaHoja(){
   else if(e==='descanso'||e==='descartada')acciones='<button class="btn" data-act="etapa" data-v="retomar">Retomar contacto</button>';
   var avisoSeg=e==='contactada'?'<p class="nota">'+(p.seguimientos>=seg().maxSeg-1&&p.seguimientos>0?'Si no responde al próximo seguimiento, la app la deja descansar '+seg().descanso+' días.':'Próximo seguimiento: '+esc(p.proximoSeg||'sin fecha')+'.')+'</p>':
     e==='descanso'?'<p class="nota">Descansando hasta el '+esc(p.proximoSeg||'—')+'. Ese día aparece en "Hoy te toca".</p>':'';
-  var esSeg=e==='contactada',msjCampo=esSeg?'mensajeSeg':'mensaje',msjTxt=(esSeg?p.mensajeSeg:p.mensaje)||mensajeBase(p),wa=waLink(p,msjTxt);
+  var esSeg=e==='contactada',msjCampo=esSeg?'mensajeSeg':'mensaje',msjTxt=(esSeg?p.mensajeSeg:p.mensaje)||(p.canal==='email'&&!esSeg?correoTexto(p).cuerpo.replace('\n\n'+BAJA_CORREO,''):mensajeBase(p)),wa=waLink(p,msjTxt);
   var histo=(p.historial||[]).slice(0,8);
   var C=camino(),ic=C.map(function(x){return x[0]}).indexOf(e==='nuevo'?'listo':e);
   var preg=e==='revisar'?'¿Calza con tu cliente ideal?':(e==='listo'||e==='nuevo')?'¿Ya le escribiste?':e==='contactada'?'Le escribiste'+(p.contactadaEn?' el '+p.contactadaEn:'')+'. ¿Respondió?':
@@ -1342,10 +1519,14 @@ function pintaHoja(){
    '<details class="sec grp"'+((e==='listo'||e==='nuevo'||e==='contactada'||e==='descanso')?' open':'')+'><summary>'+(esSeg?'Mensaje de seguimiento':'Mensaje para enviar')+' <span class="cnt">editar</span></summary>'+
      '<label class="campo" for="fp-mensaje"><span hidden>Mensaje</span><textarea id="fp-mensaje" data-pf="'+msjCampo+'" style="min-height:110px">'+esc(msjTxt)+'</textarea></label>'+
      '<div class="fila">'+(wa?'<a class="btn wa" id="fp-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Abrir WhatsApp con este mensaje</a>':'')+'<button class="btn '+(wa?'sec2':'')+'" data-act="copiar">Copiar mensaje</button>'+(IA?'<button class="btn sec2" data-act="ia-msj"'+(ocupada?' disabled':'')+'>'+(ocupada==='msj'?'Pensando…':'Escribir con IA')+'</button>':'')+'</div>'+
-     (wa||p.canal!=='whatsapp'?'':'<p class="nota">Agrega su WhatsApp en "Sus datos" para abrir el chat directo.</p>')+'</details>'+
+     (wa||p.canal!=='whatsapp'?'':'<p class="nota">Agrega su WhatsApp en "Sus datos" para abrir el chat directo.</p>')+
+     (p.email?'<div><a class="btn sec2" style="text-decoration:none;display:inline-flex" href="'+esc(correoLink(p))+'" target="_blank" rel="noopener" data-act="fp-correo">✉️ Escribirle por correo</a></div>':'')+'</details>'+
+   (S.meta.systeme&&S.meta.systeme.clave&&e!=='revisar'?'<section class="sec panel" style="gap:6px"><b>Systeme.io</b>'+(p.systemeEn?'<p class="nota" style="margin:0">✓ Está en tu Systeme.io desde el '+esc(p.systemeEn)+'.</p>':'<p class="nota" style="margin:0">¿Te dijo que sí a algo (tu regalo, una sesión)? Pásala a tu lista de correos con la etiqueta <b>'+esc(S.meta.systeme.etiqueta||'prospecto-app')+'</b>. Solo personas que aceptaron.</p>')+
+     (p.email?'<div><button class="btn'+(p.systemeEn?' sec2':'')+'" data-act="sys-pasar">'+(p.systemeEn?'Volver a pasar':'Pasar a Systeme.io')+'</button></div>':'<p class="nota" style="margin:0">Agrega su correo en "Sus datos" para pasarla.</p>')+'</section>':'')+
    '<section class="sec"><small class="nota" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">Qué tan cercana es</small><div class="opcs">'+GRUPOS.map(function(g){return '<button type="button" class="opc" data-act="pgrupo" data-v="'+g[0]+'" aria-pressed="'+(grupoDe(p)===g[0])+'">'+g[1].replace(/^\S+\s/,'')+'</button>'}).join('')+'</div></section>'+
    '<details class="sec grp"><summary>Sus datos y notas <span class="cnt">ver</span></summary>'+
      '<label class="campo" for="fp-tel">WhatsApp<small>Con código de país, ej: +56 9 1234 5678.</small><input type="text" id="fp-tel" data-pf="telefono" inputmode="tel" value="'+esc(p.telefono)+'"></label>'+
+     '<label class="campo" for="fp-email">Correo<small>Solo si lo publica o te lo dio.</small><input type="email" id="fp-email" data-pf="email" inputmode="email" value="'+esc(p.email||'')+'"></label>'+
      (p.canal==='whatsapp'?'':linksPerfil(p)+'<label class="campo" for="fp-perfil">Enlace a su '+CANALES[p.canal]+'<input type="url" id="fp-perfil" data-pf="perfil" inputmode="url" value="'+esc(p.perfil)+'"></label>')+
      '<label class="campo" for="fp-dolor">Qué le duele<small>En una frase, con sus palabras.</small><input type="text" id="fp-dolor" data-pf="dolor" value="'+esc(p.dolor)+'"></label>'+
      '<label class="campo" for="fp-acuerdo">En qué quedamos<input type="text" id="fp-acuerdo" data-pf="acuerdo" value="'+esc(p.acuerdo)+'"></label>'+
@@ -1358,6 +1539,7 @@ function pintaHoja(){
      DIMS.map(function(d){return '<div class="dim"><div class="cab"><span>'+d[2]+'</span><span>'+(p.calificado?p[d[0]]:'–')+' / 5</span></div>'+
        '<p class="nota">'+esc(sen[d[1]].join(' · '))+'</p><div class="escala" role="group" aria-label="'+d[2]+'">'+[0,1,2,3,4,5].map(function(n){
          return '<button data-act="punto" data-d="'+d[0]+'" data-v="'+n+'" aria-pressed="'+(p.calificado&&Number(p[d[0]])===n)+'">'+n+'</button>'}).join('')+'</div></div>'}).join('')+'</details>'+
+   (esAdmin()?'<div><button class="btn sec2" data-act="env-uno">🎁 Enviar a una alumna</button></div>':'')+
    '<div class="fila">'+(e!=='descartada'&&e!=='cliente'?'<button class="btn peligro" data-act="etapa" data-v="descartar">Descartar</button>':'')+
      '<button class="btn peligro" data-act="borrar">'+(borrarListo?'Toca otra vez para borrar':'Borrar prospecto')+'</button></div></div>';
 }
@@ -1406,6 +1588,8 @@ function hojaRutasAdmin(){var n=hoja.nicho,R=RUTAS_MENTORA.filter(function(r){re
    '<div class="opcs">'+CATEGORIAS.map(function(c){return '<button type="button" class="opc" data-act="ra-nicho" data-v="'+c[0]+'" aria-pressed="'+(n===c[0])+'">'+esc(c[1])+'</button>'}).join('')+'</div></section>'+
    '<section class="sec"><div class="lista">'+(R.length?R.map(function(r){var on=r.activa!==false;return '<div class="panel" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b>'+esc(r.titulo)+'</b><p class="nota">'+esc(r.que||'')+'</p><small class="nota" style="overflow-wrap:anywhere">'+esc(r.url)+'</small></div>'+
      '<button type="button" class="ba'+(on?'':' sec2')+'" data-act="ra-toggle" data-v="'+esc(String(r.id))+'">'+(on?'Visible':'Oculta')+'</button></div>'}).join(''):'<p class="nota">Aún no hay rutas para este tipo de cliente.</p>')+'</div></section>'+
+   (function(){var SG=SUGERENCIAS.filter(function(x){return x.nicho===n});return SG.length?'<section class="sec"><h3>Descubiertas por tus alumnos</h3><p class="nota">Lugares nuevos que encontró la IA de tus alumnos. Si te sirven, recomiéndalos a todos.</p><div class="lista">'+SG.map(function(x){return '<div class="panel" style="display:flex;flex-direction:column;gap:6px"><b>'+esc(x.titulo)+'</b><p class="nota" style="margin:0">'+esc(x.que||'')+'</p><a class="nota" style="overflow-wrap:anywhere" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a>'+
+     '<div class="fila"><button class="btn" data-act="sg-ok" data-v="'+esc(String(x.id))+'">Recomendar a todos</button><button class="btn sec2" data-act="sg-no" data-v="'+esc(String(x.id))+'">Descartar</button></div></div>'}).join('')+'</div></section>':''})()+
    '<section class="sec panel"><b>Agregar ruta</b><label class="campo" for="ra-t">Nombre<input type="text" id="ra-t" placeholder="Ej: Directorio de terapeutas"></label>'+
    '<label class="campo" for="ra-u">Enlace<input type="url" id="ra-u" placeholder="https://www.google.com/maps/search/{palabra} {lugar}"></label>'+
    '<label class="campo" for="ra-q">Qué van a encontrar<input type="text" id="ra-q" placeholder="Ej: Terapeutas con nombre y WhatsApp"></label><div><button class="btn" data-act="ra-guardar">Guardar ruta</button></div></section></div>'}
@@ -1416,6 +1600,11 @@ function hojaCuenta(){
    '<section class="sec"><h3>Contraseña</h3>'+
    '<label class="campo" for="nueva-clave">Nueva contraseña<small>Mínimo 6 caracteres.</small><input type="password" id="nueva-clave" autocomplete="new-password"></label>'+
    '<div><button class="btn" data-act="cambiar-clave">Guardar contraseña nueva</button></div></section>'+
+   '<section class="sec"><h3>Systeme.io</h3><p class="nota">Conéctalo para pasar a tu lista de correos, con un toque, a las personas que te dijeron que sí. La clave se crea en Systeme.io → tu perfil → Configuración → Claves API públicas.</p>'+
+     '<label class="campo" for="sys-clave">Tu clave de Systeme.io<input type="password" id="sys-clave" autocomplete="off" value="'+esc((S.meta.systeme||{}).clave||'')+'"></label>'+
+     '<label class="campo" for="sys-tag">Etiqueta que se les pone<small>Para quienes te dijeron que sí. Úsala en Systeme.io para que entren a tu secuencia.</small><input type="text" id="sys-tag" value="'+esc((S.meta.systeme||{}).etiqueta||'prospecto-app')+'"></label>'+
+     '<label class="campo" for="sys-tag2">Etiqueta para el primer correo<small>Solo si eliges enviar el primer correo desde Systeme.io (en Encontrar → Por correo).</small><input type="text" id="sys-tag2" value="'+esc((S.meta.systeme||{}).etiquetaFrio||'primer-contacto-app')+'"></label>'+
+     '<div><button class="btn sec2" data-act="sys-guardar">Guardar</button></div>'+((S.meta.systeme||{}).clave?'<p class="nota">✓ Conectado.</p>':'')+'</section>'+
    (esAdmin()?'<section class="sec"><h3>Mentora</h3><div><button class="btn sec2" data-act="rutas-admin">Rutas recomendadas para alumnos</button></div></section>':'')+
    '<section class="sec"><h3>Respaldo</h3>'+
    '<label class="campo" for="importar">Importar datos<small>Para traer prospectos desde un archivo de respaldo (.json).</small><input type="file" id="importar" accept=".json,application/json"></label></section>'+
@@ -1525,6 +1714,30 @@ document.addEventListener('click',function(ev){
   if(a==='mover-a'){var pm=S.pros[v];if(pm){irEtapa(pm,b.dataset.m);S.menuP='';render();toast('Movida a '+nombreEtapa(pm.estado)+'.')}return}
   if(a==='grupo-a'){var pg2=S.pros[v];if(pg2){pg2.grupo=b.dataset.m;anota(pg2,'Grupo: '+nombreGrupo(pg2.grupo));Store.pro(pg2);var lp1=$('#lista-pros');if(lp1)lp1.innerHTML=listaPros()}return}
   if(a==='bus-vista'){BUS.vista=v;render();return}
+  if(a==='env-recibir'){b.disabled=true;recibirEnvios();return}
+  if(a==='env-abrir'){var Fv=filtrados();if(!Fv.length){toast('No hay nadie con estos filtros.');return}hoja={tipo:'enviar',ids:Fv.map(function(x){return x.id}),sel:{}};if(!ALUMNAS.length)cargarAlumnas().then(function(){if(hoja&&hoja.tipo==='enviar')pintaHoja()});pintaHoja();$('#hoja').scrollTop=0;return}
+  if(a==='env-uno'){if(!p)return;hoja={tipo:'enviar',ids:[p.id],sel:{},volver:p.id};if(!ALUMNAS.length)cargarAlumnas().then(function(){if(hoja&&hoja.tipo==='enviar')pintaHoja()});pintaHoja();$('#hoja').scrollTop=0;return}
+  if(a==='env-alumna'){hoja.para=v;hoja.nota=($('#env-nota')||{}).value||'';hoja.quitar=!!($('#env-quitar')||{}).checked;pintaHoja();return}
+  if(a==='env-enviar'){enviarAlumna();return}
+  if(a==='co-ciudad'){BUS.coCiudad=v;render();return}
+  if(a==='co-cant'){BUS.coCant=Number(v);render();return}
+  if(a==='co-app'){S.meta.correoApp=v;Store.meta();BUS.coPlantilla=true;render();return}
+  if(a==='co-buscar'){buscarCorreo();return}
+  if(a==='co-sys'){enviarCorreoSysteme([v]);return}
+  if(a==='co-sys-todos'){var nn=TOPE_CORREOS-correosHoy();enviarCorreoSysteme(porCorreo().slice(0,Math.max(0,nn)).map(function(x){return x.id}));return}
+  if(a==='co-copiar'){var P2=S.meta.perfil,tx=(P2.correoAsunto||correoAsuntoBase())+'\n\n'+(P2.correoCuerpo||correoCuerpoBase()).replace(/\{mi_nombre\}/g,S.meta.miNombre||'').replace(/\{oferta\}/g,P2.oferta||'').replace(/\{rubro\}/g,palabraRuta());
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('Texto copiado. Pégalo en tu correo de Systeme.io y cambia {nombre} y {ciudad} por los campos de Systeme.io.')},function(){toast('No se pudo copiar.')});return}
+  if(a==='co-guardar'){var g1=guardarCorreo(Number(v));if(g1){Store.pro(g1);render();toast('Guardado en '+nombreFija('listo')+'.')}return}
+  if(a==='co-guardar-todos'){var gs=[];(BUS.coRes||[]).forEach(function(x,i){var g2=guardarCorreo(i);if(g2)gs.push(g2)});Store.muchos(gs);render();toast(gs.length+' guardados en '+nombreFija('listo')+'.');return}
+  if(a==='co-escribir'){var pc=S.pros[v];if(!pc)return;b.href=correoLink(pc);pc.correoEn=hoy();if(pc.estado==='revisar')pc.estado='listo';mover(pc,'enviada');Store.pro(pc);setTimeout(render,300);toast('¡Bien! Te aviso en '+seg().primero+' días si no responde.');return}
+  if(a==='fp-correo'){if(!p)return;b.href=correoLink(p);p.correoEn=hoy();if(p.estado==='listo'||p.estado==='nuevo'){mover(p,'enviada')}else anota(p,'Correo enviado');Store.pro(p);setTimeout(function(){pintaHoja();render()},300);return}
+  if(a==='sys-guardar'){var sk=($('#sys-clave')||{}).value||'',se=($('#sys-tag')||{}).value||'';S.meta.systeme={clave:sk.trim(),etiqueta:se.trim()||'prospecto-app',etiquetaFrio:(($('#sys-tag2')||{}).value||'').trim()||'primer-contacto-app'};Store.meta();pintaHoja();toast(sk.trim()?'Systeme.io conectado.':'Systeme.io desconectado.');return}
+  if(a==='sys-pasar'){if(!p)return;if(!p.email){toast('Primero agrega su correo en "Sus datos".');return}var cfg=S.meta.systeme||{};if(!cfg.clave){toast('Conecta Systeme.io en Mi cuenta.');return}
+    b.disabled=true;b.textContent='Pasando…';
+    (async function(){try{var r=await fetch(CFG.puente.replace(/\/$/,'')+'/systeme',{method:'POST',headers:await cabeceras(),body:JSON.stringify({clave:cfg.clave,email:p.email,nombre:p.nombre,etiqueta:cfg.etiqueta||'prospecto-app'})});
+      var d=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));
+      p.systemeEn=hoy();if((p.etiquetas||[]).indexOf('Systeme.io')<0)p.etiquetas=(p.etiquetas||[]).concat('Systeme.io');anota(p,'Pasó a Systeme.io con la etiqueta '+(d.etiqueta||cfg.etiqueta));Store.pro(p);toast(d.nuevo?'Lista: quedó en tu Systeme.io con la etiqueta.':'Ya estaba en tu Systeme.io: le puse la etiqueta.')}
+    catch(e){toast(String(e.message||e))}pintaHoja()})();return}
   if(a==='bus-canal'){BUS.canal=v;BUS.paso='';render();return}
   if(a==='bus-pais'){var pp=paisesBus().slice(),kk=pp.indexOf(v);if(kk>-1){if(pp.length>1)pp.splice(kk,1)}else{if(pp.length>=5){toast('Máximo 5 países.');return}pp.push(v)}
     S.meta.perfil.paises=pp;S.meta.perfil.paisBusqueda='';Store.meta();BUS.verPaises=true;BUS.paso='';render();return}
@@ -1534,6 +1747,10 @@ document.addEventListener('click',function(ev){
   if(a==='ia-pegar'){hoja={tipo:'ia',texto:''};pintaHoja();$('#hoja').scrollTop=0;return}
   if(a==='ia-leer'){pegarIA();return}
   if(a==='ia-ajustar'){hoja={tipo:'ia-ajustar'};pintaHoja();$('#hoja').scrollTop=0;return}
+  if(a==='ia-ciudad'){var PL=planIA();PL.hoy={f:hoy(),c:v};Store.meta();pintaHoja();render();return}
+  if(a==='ia-ciudad-add'){var inc=$('#ia-nueva-ciudad'),nc2=inc?inc.value.trim():'';if(!nc2){toast('Escribe la ciudad o comuna.');return}var PL2=planIA();
+    if(ciudadesPlan().map(norm).indexOf(norm(nc2))<0)PL2.extra.push(nc2);PL2.hoy={f:hoy(),c:nc2};Store.meta();pintaHoja();render();return}
+  if(a==='ia-reactivar'){delete planIA().agotadas[norm(v)];Store.meta();pintaHoja();return}
   if(a==='ia-cant'){S.meta.perfil.iaCantidad=Number(v);Store.meta();pintaHoja();return}
   if(a==='ia-copiar'){var pr=promptIA();var ok=function(){toast('Prompt copiado. Pégalo en tu IA con la búsqueda web activada.')};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(pr).then(ok,function(){hoja={tipo:'ia-prompt'};pintaHoja()});else{hoja={tipo:'ia-prompt'};pintaHoja()}return}
@@ -1550,7 +1767,10 @@ document.addEventListener('click',function(ev){
   if(a==='ruta-ed-base'){var pf4=S.meta.perfil;if(pf4.rutasEdit&&pf4.rutasEdit[v]){delete pf4.rutasEdit[v].q;delete pf4.rutasEdit[v].titulo}BUS.editRuta='';Store.meta();render();return}
   if(a==='ruta-ocultar'){var pf5=S.meta.perfil;if(!pf5.rutasEdit)pf5.rutasEdit={};pf5.rutasEdit[v]=Object.assign({},pf5.rutasEdit[v]||{},{oculta:true});BUS.editRuta='';Store.meta();render();toast('Ruta oculta. Puedes volver a mostrarla abajo.');return}
   if(a==='ruta-mostrar'){var pf6=S.meta.perfil;if(pf6.rutasEdit&&pf6.rutasEdit[v])pf6.rutasEdit[v].oculta=false;Store.meta();render();return}
-  if(a==='rutas-admin'){hoja={tipo:'rutas-admin',nicho:'independiente'};pintaHoja();$('#hoja').scrollTop=0;return}
+  if(a==='rutas-admin'){hoja={tipo:'rutas-admin',nicho:'independiente'};pintaHoja();$('#hoja').scrollTop=0;cargarSugerencias().then(function(){if(hoja&&hoja.tipo==='rutas-admin')pintaHoja()});return}
+  if(a==='sg-ok'||a==='sg-no'){var sg=SUGERENCIAS.filter(function(x){return String(x.id)===v})[0];if(!sg)return;
+    var paso=a==='sg-ok'?SB.from('pi_rutas').insert({nicho:sg.nicho,titulo:sg.titulo,url:sg.url,que:'Recomendada: '+(sg.ciudad?'encontrada en '+sg.ciudad:'lugar con personas de tu nicho'),activa:true}).then(function(r){if(r.error)throw r.error}):Promise.resolve();
+    paso.then(function(){return SB.from('pi_sugerencias').delete().eq('id',sg.id)}).then(function(){return Promise.all([cargarSugerencias(),cargarRutasMentora()])}).then(function(){pintaHoja();toast(a==='sg-ok'?'Ruta recomendada a tus alumnos.':'Descartada.')}).catch(function(){toast('No se pudo. ¿Corriste el SQL nuevo en Supabase?')});return}
   if(a==='ra-nicho'){hoja.nicho=v;pintaHoja();return}
   if(a==='ra-guardar'){var nr={nicho:hoja.nicho,titulo:($('#ra-t')||{}).value||'',url:($('#ra-u')||{}).value||'',que:($('#ra-q')||{}).value||'',activa:true};
     if(!nr.titulo||!/^https?:\/\//.test(nr.url)){toast('Falta el nombre o un enlace con https://');return}
@@ -1655,7 +1875,11 @@ document.addEventListener('input',function(ev){
   if(ds.em){var M=editMedio(),it=M[Number(ds.i)];if(!it)return;it[ds.em]=ds.em==='fecha'?t.checked:ds.em==='dias'?Math.max(0,Math.round(Number(t.value)||0)):t.value;Store.meta();return}
   if(ds.seg){var nv=Math.round(Number(t.value));if(nv>=1){if(!S.meta.seg)S.meta.seg={};S.meta.seg[ds.seg]=nv;Store.meta()}return}
   if(ds.msj){if(!S.meta.mensajes)S.meta.mensajes={};S.meta.mensajes[ds.msj]=t.value;Store.meta();return}
-  if(ds.fperfil){S.meta.perfil[ds.fperfil]=t.value;Store.meta();BUS.paso='';var iap=$('#ia-prev');if(iap)iap.value=promptIA();return}
+  if(ds.fperfil){if(/^correo/.test(ds.fperfil))BUS.coPlantilla=true;S.meta.perfil[ds.fperfil]=t.value;Store.meta();BUS.paso='';var iap=$('#ia-prev');if(iap)iap.value=promptIA();return}
+  if(ds.co){BUS['co'+ds.co.charAt(0).toUpperCase()+ds.co.slice(1)]=t.value;return}
+  if(ds.cosolo){BUS.coSolo=t.checked;return}
+  if(ds.cometa){S.meta[ds.cometa]=t.value;Store.meta();return}
+  if(ds.envsel&&hoja&&hoja.tipo==='enviar'){hoja.sel=hoja.sel||{};hoja.sel[ds.envsel]=t.checked;hoja.nota=($('#env-nota')||{}).value||'';hoja.quitar=!!($('#env-quitar')||{}).checked;pintaHoja();return}
   if(ds.iaevitar){S.meta.perfil.iaEvitar=t.checked;Store.meta();var iap2=$('#ia-prev');if(iap2)iap2.value=promptIA();return}
   if(ds.pq){if(!Array.isArray(S.meta.perfil.preguntas))S.meta.perfil.preguntas=['','',''];S.meta.perfil.preguntas[Number(ds.pq)]=t.value;Store.meta();return}
   if(ds.pnombre){perfilAct().nombre=t.value;Store.meta();return}
