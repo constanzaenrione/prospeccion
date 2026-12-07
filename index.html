@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 4.5 (24 nov 2026) -->
+<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 4.8 (7 dic 2026) -->
 <title>Prospección Inteligente</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </body>
@@ -239,9 +239,9 @@ function nuevoId(){return 'p'+Date.now().toString(36)+Math.random().toString(36)
 
 var CANALES={whatsapp:'WhatsApp',instagram:'Instagram',linkedin:'LinkedIn',facebook:'Facebook',email:'Correo',google:'Google',otro:'Otro'};
 /* ---------- Proceso de venta (editable por cada usuaria) ---------- */
-var FIJAS={revisar:'Por revisar',nuevo:'Por calificar',listo:'Por contactar',contactada:'Le escribí',cliente:'Cliente',descanso:'No por ahora',descartada:'Descartada'};
-var MEDIO_BASE=[{id:'conversacion',nombre:'Conversando',dias:4,fecha:false},{id:'invitada',nombre:'Invitada a conversar',dias:3,fecha:false},
-  {id:'sesion',nombre:'Sesión agendada',dias:0,fecha:true},{id:'propuesta',nombre:'Propuesta hecha',dias:2,fecha:false}];
+var FIJAS={revisar:'Por revisar',nuevo:'Por calificar',listo:'Por contactar',contactada:'Le escribí',cliente:'Cliente',descanso:'No por ahora',descartada:'Descartado/a'};
+var MEDIO_BASE=[{id:'conversacion',nombre:'Conversando',dias:4,fecha:false},{id:'invitada',nombre:'Le ofrecí algo',dias:3,fecha:false},
+  {id:'sesion',nombre:'Reunión agendada',dias:0,fecha:true},{id:'propuesta',nombre:'Propuesta hecha',dias:2,fecha:false}];
 var SEG_BASE={primero:3,segundo:7,maxSeg:2,descanso:30};
 var GRUPOS=[['cercana','🔥 Cercanas','Ya te conocen y mostraron interés'],['tibia','🌤 Tibias','Hicieron algo contigo, pero no avanzaron'],
   ['nueva','✨ Nuevas','Recién encontradas, por la app u otro medio'],['fria','❄️ Frías','Listas grandes o sin respuesta: solo mensajes generales'],['fuera','🚫 No contactar','Nunca aparecen para escribir']];
@@ -250,7 +250,8 @@ var MSJ_BASE={cercana:'Hola {nombre}, ¿cómo estás? Hace tiempo que no convers
   tibia:'Hola {nombre}, ¿cómo estás? Hace un tiempo estuvimos en contacto y quise saludarte. ¿Cómo te ha ido con tu proyecto?',
   nueva:'Hola {nombre}, ¿cómo estás? Vi tu perfil y me llamó la atención [algo real que viste]. ¿Te puedo hacer una pregunta cortita sobre tu trabajo?',
   fria:'Hola {nombre}, ¿cómo estás? Te escribo para contarte en qué estoy hoy y saber cómo estás tú.',
-  seguimiento:'Hola {nombre}, te escribo de nuevo por si se te pasó mi mensaje. Sin apuro 😊 ¿Cómo estás?'};
+  seguimiento:'Hola {nombre}, te escribo de nuevo por si se te pasó mi mensaje. Sin apuro 😊 ¿Cómo estás?',
+  oferta:'Hola {nombre}, ¿cómo estás? Te escribo para saber si pudiste pensar en lo del {servicio}. Cualquier duda que tengas, me cuentas, sin compromiso 😊'};
 function medio(){return Array.isArray(S.meta.etapasMedio)?S.meta.etapasMedio:MEDIO_BASE}
 function nombreFija(id){return ((S.meta.nombresEtapa||{})[id]||'').trim()||FIJAS[id]}
 function etapas(){var r=[['revisar',nombreFija('revisar')],['nuevo',nombreFija('nuevo')],['listo',nombreFija('listo')],['contactada',nombreFija('contactada')]];
@@ -310,7 +311,7 @@ var Store={colas:{},relojes:{},error:false,
     this.guardarLocal();
   }
 };
-function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined,miNombre:m.miNombre||'',correoApp:m.correoApp||'',systeme:m.systeme||null}}
+function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined,miNombre:m.miNombre||'',correoApp:m.correoApp||'',systeme:m.systeme||null,estilo:m.estilo||null,etiquetasMias:Array.isArray(m.etiquetasMias)?m.etiquetasMias:null,servicios:Array.isArray(m.servicios)?m.servicios:null,motivosNo:Array.isArray(m.motivosNo)?m.motivosNo:null}}
 function pintaEstado(){$('#estado').textContent=Store.error?'Sin guardar':'Mi cuenta';var bt=document.querySelector('.cuenta-btn');if(bt)bt.title=EMAIL||''}
 
 /* ---------- Pantallas de acceso ---------- */
@@ -579,7 +580,7 @@ function hojaEnviar(){var d=hoja,al=ALUMNAS,sel=d.sel||{},Lc=d.ids.map(function(
   return '<div class="barra"><button data-act="cerrar">‹ Volver</button><span class="nota">Solo para la mentora</span></div><div class="wrap"><section class="sec"><span class="eyebrow">Enviar a una alumna</span><h2>'+n+' prospecto'+(n===1?'':'s')+' para enviar</h2>'+
     (al.length?'<div class="campo"><span>¿A quién?</span><div class="opcs">'+al.map(function(a){return '<button type="button" class="opc" data-act="env-alumna" data-v="'+esc(a.email)+'" aria-pressed="'+(d.para===a.email)+'">'+esc(a.nombre||a.email)+'</button>'}).join('')+'</div></div>':
       '<p class="error">No encontré alumnas. ¿Corriste el archivo envios-alumnas.sql en Supabase? También deben tener acceso a la app.</p>')+
-    '<label class="campo" for="env-nota">Nota para ella (opcional)<input type="text" id="env-nota" value="'+esc(d.nota||'')+'" placeholder="Ej: Estos 5 me gustaron mucho para ti"></label>'+
+    '<label class="campo" for="env-nota">Nota para tu alumno/a (opcional)<input type="text" id="env-nota" value="'+esc(d.nota||'')+'" placeholder="Ej: Estos 5 me gustaron mucho para ti"></label>'+
     '<label class="campo" for="env-quitar" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="env-quitar"'+(d.quitar===false?'':' checked')+'> Sacarlos de mi lista después de enviar</label>'+
     '<div><button class="btn" data-act="env-enviar"'+(!d.para||!n||d.enviando?' disabled':'')+'>'+(d.enviando?'Enviando…':'Enviar '+n+' a '+esc(d.para?nombreAlumna(d.para):'mi alumna'))+'</button></div></section>'+
     (Lc.length>1?'<section class="sec"><h3>Quiénes van</h3><div class="lista">'+Lc.map(function(p){return '<label class="fp" style="flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;align-items:center;padding:10px 12px;cursor:pointer"><input type="checkbox" data-envsel="'+esc(p.id)+'"'+(sel[p.id]===false?'':' checked')+'><span style="min-width:0"><b>'+esc(p.nombre)+'</b><small class="nota" style="display:block">'+esc(CANALES[p.canal]||'')+(p.calificado?' · '+pts(p)+' pts':'')+'</small></span></label>'}).join('')+'</div></section>':'')+
@@ -778,7 +779,7 @@ function aProspecto(o){var ig=String(o.instagram||'').trim(),en=String(o.enlace|
     etiquetas:['IA'+(red&&red.indexOf('|')<0?' · '+red:'')],origen:'ia',calificado:pts>0,ptsIA:pts||null,n:v,a:v,c:v,motivo:o.por_que?'Según tu IA: '+o.por_que:'',perfilId:S.meta.perfilActivo||''})}
 function hojaIA(){var d=hoja;
   return '<div class="barra"><button data-act="cerrar">‹ Volver</button></div><div class="wrap"><section class="sec"><span class="eyebrow">Búsqueda con tu IA</span><h2>Subir resultado de mi IA</h2>'+
-   '<p class="nota">Sube el archivo <b>prospectos.json</b> que te entregó tu IA (Claude, ChatGPT, Gemini…). La app toma a cada persona y la deja en '+esc(nombreFija('revisar'))+'. Puedes subir varios archivos a la vez.</p>'+
+   '<p class="nota">Sube el archivo <b>prospectos.json</b> que te entregó tu IA (Claude, ChatGPT, Gemini…). La app toma a cada persona y la pasa a '+esc(nombreFija('revisar'))+'. Puedes subir varios archivos a la vez.</p>'+
    '<label class="btn" for="ia-archivo" style="display:flex;justify-content:center;align-items:center;min-height:52px;cursor:pointer">📎 Subir archivo de mi IA</label><input type="file" id="ia-archivo" accept=".json,.txt,application/json,text/plain" multiple hidden>'+
    '<details class="desp"'+(d.texto?' open':'')+'><summary>¿Tu IA no te dio archivo? Pega el texto aquí</summary>'+
    '<label class="campo" for="ia-txt"><span hidden>Respuesta de tu IA</span><textarea id="ia-txt" style="min-height:160px" placeholder="Pega aquí la respuesta completa">'+esc(d.texto||'')+'</textarea></label>'+
@@ -788,7 +789,7 @@ function hojaIA(){var d=hoja;
        (d.res.plan.agotada?'<p class="nota" style="margin:0">'+esc(d.res.plan.c)+' ya casi no da personas nuevas. '+(d.res.plan.sig&&norm(d.res.plan.sig)!==norm(d.res.plan.c)?'La próxima búsqueda será en <b>'+esc(d.res.plan.sig)+'</b>.':'Agrega otra ciudad en tu prompt para seguir.')+'</p>':'<p class="nota" style="margin:0">La próxima búsqueda sigue en '+esc(d.res.plan.sig||d.res.plan.c)+', sin repetir a nadie.</p>')+'</div>':'')+
      (d.res.cortado?'<p class="nota" style="color:var(--cal)">Parece que la respuesta venía cortada: agregué a las personas completas. Para las que faltan, pídele a tu IA el archivo prospectos.json o escríbele SIGUE y súbelo o pégalo aquí.</p>':'')+
      '<div class="lista">'+d.res.items.map(function(x){return '<div class="fp"><div class="fp-f"><span class="av" style="background:#6B6478">'+esc(iniciales(x.nombre))+'</span><div style="flex:1;min-width:0"><b>'+esc(x.nombre)+'</b><p class="nota">'+esc((x.ciudad||'')+(x.puntaje?' · '+x.puntaje+' pts':''))+'</p></div><span class="chip">'+(x.ya?'Ya estaba':'Por revisar')+'</span></div></div>'}).join('')+'</div>'+
-     '<div class="trio" style="grid-template-columns:1fr 1fr"><button type="button" data-act="cerrar">Listo</button><button type="button" class="si" data-act="revisar-ir">Revisarlas ahora</button></div></section>':'')+'</div>'}
+     '<div class="trio" style="grid-template-columns:1fr 1fr"><button type="button" data-act="cerrar">Listo</button><button type="button" class="si" data-act="revisar-ir">Revisar ahora</button></div></section>':'')+'</div>'}
 function pegarIA(){var t=$('#ia-txt');agregarIA([t?t.value:''],'texto')}
 function agregarIA(textos,de){var r={lista:[],cortado:false},metas=textos.map(leerMetaIA);textos.forEach(function(x){var q=leerIA(x);r.lista=r.lista.concat(q.lista);if(q.cortado&&q.lista.length)r.cortado=r.cortado||!/\]\s*}\s*$/.test(String(x).trim())});
   if(!r.lista.length){toast(de==='archivo'?'No encontré personas en ese archivo. Revisa que sea el que te dio tu IA.':'No encontré personas en el texto. Pega la respuesta completa de tu IA.');return}
@@ -818,7 +819,7 @@ function hojaGuardar(){var d=hoja;
    '<div><button class="btn" data-act="gq-ok">Reconocer y guardar</button></div></section>'+
    (d.hechos&&d.hechos.length?'<section class="sec"><h3>La app reconoció '+d.hechos.length+'</h3><div class="lista">'+d.hechos.map(function(x){var c=COLOR_R[x.ico]||COLOR_R.DIR;
      return '<div class="fp"><div class="fp-f"><span class="av" style="border-radius:12px;background:'+c[0]+';color:'+c[1]+';font-size:.7rem">'+esc(x.ico)+'</span><div style="flex:1;min-width:0"><b>'+esc(x.nombre)+'</b><p class="nota">'+esc(x.tipo)+'</p></div><span class="chip">'+(x.ya?'Ya estaba':esc(nombreFija('revisar')))+'</span></div></div>'}).join('')+'</div>'+
-     '<p class="nota">Puedes cambiarles el nombre después, en su ficha.</p><div class="trio" style="grid-template-columns:1fr 1fr"><button type="button" data-act="cerrar">Seguir buscando</button><button type="button" class="si" data-act="revisar-ir">Calificarlas ahora</button></div></section>':'')+'</div>'}
+     '<p class="nota">Puedes cambiarles el nombre después, en su ficha.</p><div class="trio" style="grid-template-columns:1fr 1fr"><button type="button" data-act="cerrar">Seguir buscando</button><button type="button" class="si" data-act="revisar-ir">Calificar ahora</button></div></section>':'')+'</div>'}
 function guardarRapido(){var t=$('#gq-txt'),txt=t?t.value:'',R=reconocer(txt);if(!R.length){toast('Pega al menos un perfil, número o enlace.');return}
   var hechos=[];R.forEach(function(r){var dup=lista().filter(function(p){return (r.perfil&&p.perfil&&p.perfil.toLowerCase()===r.perfil.toLowerCase())||(r.telefono&&digitos(p.telefono).slice(-8)===digitos(r.telefono).slice(-8))||(r.link&&p.link===r.link)})[0];
     if(dup){hechos.push(Object.assign({},r,{ya:true}));return}
@@ -931,7 +932,7 @@ function vBusqueda(){
    '<details class="grp"><summary>¿Cómo funciona esta búsqueda? <span class="cnt">ver</span></summary><ol class="senales">'+
      (hs?'<li>Apify busca en Instagram las publicaciones recientes con tus hashtags.</li>':'<li>Google busca en '+CANALES[c]+' páginas que tengan <b>todas</b> las palabras de cada línea, en cualquier parte'+(c==='instagram'?' que elegiste arriba':'')+'. Ej: "coach Latinoamérica" trae perfiles o publicaciones donde aparecen "coach" y "Latinoamérica".</li>')+
      (c==='instagram'?'<li>Para cada persona encontrada, Apify abre su perfil y lee su bio y seguidores (esto es lo que más cuesta).</li>':'')+
-     (c==='linkedin'?'<li><b>Primero trae a personas activas:</b> busca publicaciones de LinkedIn del último mes y te trae a quien las escribió (marcadas ✅ Activa). Así evitas perfiles abandonados.</li><li>Si faltan, completa con perfiles marcados ⚠️ Sin actividad confirmada: mira su "Actividad" antes de escribirles.</li>':'')+
+     (c==='linkedin'?'<li><b>Primero trae a personas activas:</b> busca publicaciones de LinkedIn del último mes y te trae a quien las escribió (marcadas ✅ Con actividad). Así evitas perfiles abandonados.</li><li>Si faltan, completa con perfiles marcados ⚠️ Sin actividad confirmada: mira su "Actividad" antes de escribirles.</li>':'')+
      '<li>La app descarta organizaciones, competencia y lo que pusiste en "Excluir", y te muestra a quienes calzan, con los descartados y su motivo.</li></ol></details>'+
    vFiltros()+vSaldo()+'<p class="costo">'+(regActual()&&regActual().costo?'Tu última búsqueda usó '+fCred(regActual().costo)+' créditos. ':'')+'Esta búsqueda usará aprox. '+(BUS.cantidad<=5?'2 a 4':BUS.cantidad<=10?'4 a 8':'8 a 16')+' créditos. Tarda entre 2 y 5 minutos.</p>'+
    (BUS.paso==='validar'&&!BUS.cargando?vValidacion(canalActual())+
@@ -1109,7 +1110,7 @@ function enlaces(b){
 }
 
 /* ---------- IA ---------- */
-var REGLAS_MSJ='Reglas del mensaje: máximo 3 líneas cortas. Parte de algo concreto y real que aparece en las notas. No vende, no ofrece nada, no lleva enlaces. Termina con una sola pregunta fácil de responder. Suena a una persona real, cálida y directa, en el español del lugar indicado. No inventes datos que no estén en las notas. Sin tecnicismos.';
+var REGLAS_MSJ='Reglas del mensaje: no supongas el género de la persona (usa frases neutras si no lo sabes por su nombre). Nunca menciones una "sesión de claridad" ni otro servicio que no esté indicado. Máximo 3 líneas cortas. Parte de algo concreto y real que aparece en las notas. No vende, no ofrece nada, no lleva enlaces. Termina con una sola pregunta fácil de responder. Suena a una persona real, cálida y directa, en el español del lugar indicado. No inventes datos que no estén en las notas. Sin tecnicismos.';
 function avisoIA(e){
   var c=e&&e.code;
   if(c==='cancelled')return;
@@ -1134,7 +1135,9 @@ async function crearPlan(){
   }catch(e){avisoIA(e);if(!S.meta.plan)S.meta.plan=planBasico()}
   S.meta.hechas={};ocupada='';Store.meta();S.tab='encontrar';render();
 }
-function datosPro(p){return 'PROSPECTO\nNombre: '+p.nombre+'\nCanal: '+CANALES[p.canal]+'\nNotas (lo que se ve de esta persona): '+(p.notas||'sin notas')}
+function datosPro(p){return 'PROSPECTO\nNombre: '+p.nombre+'\nCanal por donde le escribo: '+CANALES[p.canal]+'\nRelación conmigo: '+nombreGrupo(grupoDe(p))+(p.grupo==='cercana'||p.grupo==='tibia'?' (ya nos conocemos, NO es un mensaje en frío)':' (no nos conocemos)')+
+  (p.ciudad?'\nCiudad: '+p.ciudad:'')+((p.etiquetas||[]).length?'\nEtiquetas: '+p.etiquetas.join(', '):'')+(p.motivo?'\nPor qué calza: '+p.motivo:'')+(p.dolor?'\nLo que le duele: '+p.dolor:'')+(resumenServicios(p)?'\nMis servicios con esta persona: '+resumenServicios(p)+' (no le vuelvas a ofrecer lo que ya compró)':'')+(p.acuerdo?'\nEn qué quedamos: '+p.acuerdo:'')+
+  '\nNotas (lo que se ve de esta persona): '+(p.notas||'sin notas')}
 async function calificarIA(p){
   if(!IA)return;
   if(!p.notas.trim()){toast('Pega primero su bio o lo que viste de esta persona.');return}
@@ -1153,18 +1156,59 @@ async function calificarIA(p){
   }catch(e){avisoIA(e)}
   ocupada='';pintaHoja();render();
 }
+function estiloMsj(){var e=S.meta.estilo||{};return {ejemplos:String(e.ejemplos||'').trim(),evitar:String(e.evitar||'').trim(),tono:String(e.tono||'').trim()}}
+function puedeIA(){return !!(IA||CFG.puente)}
+function pedidoEstilo(){var e=estiloMsj(),t='';
+  if(e.ejemplos)t+='MI ESTILO: imita el estilo de estos mensajes reales míos (largo, saludo, tono, emojis, cómo pregunto, cómo me despido). Si mis ejemplos son más largos o más cortos que las reglas, manda mi estilo.\nEJEMPLOS:\n'+e.ejemplos.split(/\n\s*-{3,}\s*\n/).map(function(x){return '---\n'+x.trim()}).join('\n')+'\n---\n\n';
+  if(e.tono)t+='CÓMO SOY Y CÓMO HABLO: '+e.tono+'\n\n';
+  if(e.evitar)t+='NUNCA USES estas palabras o frases: '+e.evitar+'\n\n';
+  return t}
+async function iaPuente(texto){var r=await fetch(CFG.puente.replace(/\/$/,'')+'/mensaje',{method:'POST',headers:await cabeceras(),body:JSON.stringify({texto:texto})});
+  var d=await r.json().catch(function(){return {}});if(!r.ok){var er=new Error(d.error||('El puente respondió '+r.status));er.puente=true;throw er}
+  S.meta.gastoUsd=gastadoUsd()+(Number(d.costoUsd)||0);Store.meta();return {text:String(d.texto||'')}}
 async function mensajeIA(p){
-  if(!IA)return;
-  var seg=p.estado==='contactada';
+  if(!puedeIA())return;
+  var seg=p.estado==='contactada',correo=p.canal==='email'&&!seg;
+  if(CFG.puente&&saldoCred()<=0){toast('Se acabaron tus créditos. Pídele más a tu mentora.');return}
   ocupada='msj';pintaHoja();
+  var IAx=CFG.puente?iaPuente:IA;
   try{
-    var r=await IA((seg?'Escribe un mensaje de seguimiento para alguien que no respondió el primer mensaje. Es breve, amable, sin reproche y sin presión; deja la puerta abierta. Primer mensaje enviado: "'+(p.mensaje||'')+'".':'Escribe el primer mensaje para iniciar una conversación con este prospecto.')+
+    var emI=etapaMedio(p.estado),ofI=ofreciendo(p);
+    var r=await IAx(pedidoEstilo()+(emI?'Escribe un mensaje de seguimiento para alguien con quien ya estamos conversando (etapa: '+emI.nombre+'). '+(ofI?'Lo que le ofrecí es: '+ofI+'. Habla SOLO de eso.':'No sé qué servicio le ofrecí: no menciones ningún servicio, sesión ni reunión específica; solo retoma la conversación.')+' Breve, amable, sin presión.':seg?'Escribe un mensaje de seguimiento para alguien que no respondió el primer mensaje. Es breve, amable, sin reproche y sin presión; deja la puerta abierta. Primer mensaje enviado: "'+(p.mensaje||'')+'".':'Escribe el primer mensaje para iniciar una conversación con este prospecto.')+
+     (correo?' Es un CORREO (no WhatsApp): puede tener 2 o 3 párrafos cortos y un saludo de cierre con mi nombre ('+(S.meta.miNombre||'mi nombre')+'). No escribas el asunto.':'')+
      ' '+REGLAS_MSJ+'\n\n'+contexto()+'\n\n'+datosPro(p)+'\n\nResponde solo con el texto del mensaje, sin comillas ni explicación.',{cache:false});
-    p.mensaje=r.text.trim().slice(0,1200);Store.pro(p);
-  }catch(e){avisoIA(e)}
+    var txt=r.text.trim().slice(0,1500);if(!txt)throw new Error('vacío');
+    if(seg)p.mensajeSeg=txt;else p.mensaje=txt;anota(p,'Mensaje escrito con IA');Store.pro(p);
+    if(!estiloMsj().ejemplos)toast('Tip: pega tus mensajes reales en Mi cuenta → Mi estilo, y sonará como tú.');
+  }catch(e){if(e&&e.puente)toast(String(e.message));else avisoIA(e)}
   ocupada='';pintaHoja();
 }
-function mensajeBase(p){var t=p.estado==='contactada'?msjBase('seguimiento'):msjBase(grupoDe(p));return t.replace(/\{nombre\}/g,(String(p.nombre||'').trim().split(/\s+/)[0]||''))}
+/* ---------- Etiquetas, servicios y motivos de "no" (editables en Mi proceso de venta) ---------- */
+var ETQ_BASE=['Cliente','Ex cliente','Alumna','Comunidad','Referida'];
+var MOTIVOS_BASE=['No es el momento','Ya tiene lo que ofrezco','Lo que ofrezco no es lo que necesita','No tiene presupuesto','No le interesa','Dejó de responder','Otro'];
+var SRV_EST=[['conoce','Lo conoce'],['ofrecido','Se lo ofrecí'],['compro','Lo compró']];
+function misEtiquetas(){return Array.isArray(S.meta.etiquetasMias)?S.meta.etiquetasMias:ETQ_BASE}
+function servicios(){return Array.isArray(S.meta.servicios)?S.meta.servicios:[]}
+function motivosNo(){return Array.isArray(S.meta.motivosNo)&&S.meta.motivosNo.length?S.meta.motivosNo:MOTIVOS_BASE}
+function fechaCorta(d){if(!d)return '';var x=String(d).split('-');return x.length===3?x[2]+'/'+x[1]+(x[0]!==hoy().slice(0,4)?'/'+x[0]:''):d}
+function enEnero(){var y=Number(hoy().slice(0,4))+1;return y+'-01-05'}
+function esLI(p){return /linkedin\.com\/in\//i.test(String(p.perfil||'')+' '+String(p.link||''))}
+function urlLI(p){var u=[p.perfil,p.link].filter(function(x){return /linkedin\.com\/in\//i.test(String(x||''))})[0]||'';return u.split('?')[0]}
+async function buscarCorreos(ids){var L=ids.map(function(id){return S.pros[id]}).filter(function(p){return p&&esLI(p)&&!p.email&&!p.correoBuscado});
+  if(!L.length){toast('No hay perfiles de LinkedIn sin correo por buscar.');return}
+  if(saldoCred()<=0){toast('Se acabaron tus créditos. Pídele más a tu mentora.');return}
+  L=L.slice(0,25);BUS.buscandoCorreos=true;render();if(hoja)pintaHoja();
+  try{var r=await fetch(CFG.puente.replace(/\/$/,'')+'/correos',{method:'POST',headers:await cabeceras(),body:JSON.stringify({perfiles:L.map(urlLI)})});
+    var d=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));
+    var n=0;L.forEach(function(p){var x=(d.correos||{})[urlLI(p)];p.correoBuscado=hoy();if(x&&x.email){p.email=x.email;n++;anota(p,'Correo de trabajo encontrado: '+x.email);if((p.etiquetas||[]).indexOf('Con correo')<0)p.etiquetas=(p.etiquetas||[]).concat('Con correo')}else anota(p,'Sin correo de trabajo público')});
+    Store.muchos(L);S.meta.gastoUsd=gastadoUsd()+(Number(d.costoUsd)||0);Store.meta();
+    toast(n?'Encontré '+n+' de '+L.length+' correos. Ya puedes escribirles por correo.':'No encontré correos de trabajo para estas personas.')}
+  catch(e){toast(String(e.message||e))}
+  BUS.buscandoCorreos=false;render();if(hoja)pintaHoja()}
+function ofreciendo(p){var o=p.servicios||{},n=Object.keys(o).filter(function(k){return o[k]==='ofrecido'});return n.join(' y ')}
+function resumenServicios(p){var o=p.servicios||{},t=[];SRV_EST.forEach(function(e){var n=Object.keys(o).filter(function(k){return o[k]===e[0]});if(n.length)t.push(e[1]+': '+n.join(', '))});return t.join(' · ')}
+function mensajeBase(p){var em=etapaMedio(p.estado),of=ofreciendo(p),t=p.estado==='contactada'?msjBase('seguimiento'):em&&of?msjBase('oferta'):msjBase(grupoDe(p));
+  return t.replace(/\{nombre\}/g,(String(p.nombre||'').trim().split(/\s+/)[0]||'')).replace(/\{servicio\}/g,of?of.charAt(0).toLowerCase()+of.slice(1):'lo que conversamos')}
 
 /* ---------- Vistas ---------- */
 var COLOR_G={cercana:'#B5401F',tibia:'#8A5E0B',nueva:'#6B6478',fria:'#4F6F94',fuera:'#8A8494'};
@@ -1295,6 +1339,8 @@ function vHoy(){
   var conv=A.filter(function(x){return etapaMedio(x.estado)&&citas.indexOf(x)===-1&&(!x.proximoSeg||x.proximoSeg<=H)});
   var segs=A.filter(function(x){return x.estado==='contactada'&&x.proximoSeg&&x.proximoSeg<=H});
   var volver=A.filter(function(x){return x.estado==='descanso'&&x.proximoSeg&&x.proximoSeg<=H});
+  var retomar=A.filter(function(x){return x.proximoSeg&&x.proximoSeg<=H&&x.estado!=='contactada'&&x.estado!=='descanso'&&x.estado!=='descartada'&&!etapaMedio(x.estado)});
+  var proximos=A.filter(function(x){return x.proximoSeg&&x.proximoSeg>H&&x.estado!=='descartada'}).sort(function(a,b){return a.proximoSeg<b.proximoSeg?-1:1});
   var porRango=function(a,b){return RANGO[grupoDe(a)]-RANGO[grupoDe(b)]||pts(b)-pts(a)};
   var listos=A.filter(function(x){return (x.estado==='listo'||x.estado==='nuevo')&&grupoDe(x)!=='fria'}).sort(porRango);
   var porRev=L.filter(function(x){return x.estado==='revisar'}).sort(function(a,b){return pts(b)-pts(a)});
@@ -1303,11 +1349,13 @@ function vHoy(){
   var h='<section class="sec"><span class="eyebrow">Hoy te toca</span><h2>'+env+' de '+meta+' mensajes nuevos enviados</h2>'+
     '<div class="avance" aria-hidden="true"><i style="width:'+Math.min(100,Math.round(env/meta*100))+'%"></i></div>'+(env>=meta?'<p class="nota">Meta de hoy cumplida. Lo que queda puede esperar a mañana. 💜</p>':'')+'</section>';
   h+=tarjetaEnvios()+tarjetaBusqueda();
-  var agenda=citas.length+conv.length+segs.length+volver.length;
+  var agenda=citas.length+conv.length+segs.length+volver.length+retomar.length;
   h+=bloque('Sesiones de hoy y mañana','Confirma la hora',citas,function(x){return nombreEtapa(x.estado)+' · '+x.citaEn},function(){return {act:'abrir',label:'Abrir',sec:true}});
   h+=bloque('Te respondieron','Va primero',conv,function(x){return nombreEtapa(x.estado)+(x.acuerdo?' · '+x.acuerdo:'')},function(){return {act:'abrir',label:'Abrir',sec:true}});
   h+=bloque('Seguimientos','No han respondido',segs,function(x){return (x.seguimientos?'Seguimiento '+(x.seguimientos+1):'Primer seguimiento')+' · '+gn(x)},function(){return {act:'hoy-hecho',m:'seguimiento',label:'Hecho'}});
-  h+=bloque('Terminó su descanso','Puedes volver a saludar',volver.slice(0,5),function(x){return gn(x)},function(){return {act:'hoy-hecho',m:'retomar',label:'Retomar',sec:true}});
+  h+=bloque('Quedaste en retomar','Hoy toca',retomar,function(x){return nombreEtapa(x.estado)+(x.acuerdo?' · '+x.acuerdo:'')},function(){return {act:'abrir',label:'Abrir',sec:true}});
+  h+=bloque('Terminó su pausa','Puedes volver a escribirle',volver.slice(0,5),function(x){return (x.acuerdo||x.noPorque||gn(x))},function(){return {act:'hoy-hecho',m:'retomar',label:'Retomar',sec:true}});
+  if(proximos.length)h+='<details class="desp" data-hoyab="prox"'+((S.hoyAb||'')==='prox'?' open':'')+'><summary>📅 Próximos seguimientos<span class="cnt2">'+proximos.length+'</span></summary><div class="cuerpo"><div class="lista">'+proximos.slice(0,15).map(function(x){return filaP(x,fechaCorta(x.proximoSeg)+' · '+(x.acuerdo||nombreEtapa(x.estado)),{act:'abrir',label:'Abrir',sec:true})}).join('')+'</div></div></details>';
   if(!agenda)h+='<div class="vacio-ag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><div><b style="font-family:var(--display);font-size:1.1rem">Sin actividades agendadas</b><p class="nota">No tienes seguimientos ni sesiones para hoy.</p></div></div>';
   var ab=S.hoyAb||'';
   var desp=function(id,t,arr,sub,acc,extra){return '<details class="desp" data-hoyab="'+id+'"'+(ab===id?' open':'')+'><summary>'+t+'<span class="cnt2">'+arr.length+'</span></summary><div class="cuerpo">'+(extra||'')+
@@ -1333,18 +1381,19 @@ function vEncontrar(){
   return h;
 }
 function filtrados(){var L=lista(),f=S.filtro||'todos',g=S.fg||'todos',pp=S.fp||'todos',q=norm(S.q||'').trim();
-  return L.filter(function(x){return (f==='todos'||x.estado===f||(f==='listo'&&x.estado==='nuevo'))&&(g==='todos'||grupoDe(x)===g)&&(pp==='todos'||(x.perfilId||perfilesL()[0].id)===pp)&&(!q||norm(x.nombre+' '+(x.telefono||'')+' '+(x.etiquetas||[]).join(' ')).indexOf(q)>-1)})}
+  return L.filter(function(x){return (f==='todos'||x.estado===f||(f==='listo'&&x.estado==='nuevo'))&&(g==='todos'||grupoDe(x)===g)&&(pp==='todos'||(x.perfilId||perfilesL()[0].id)===pp)&&(!S.fe||(x.etiquetas||[]).indexOf(S.fe)>-1)&&(!q||norm(x.nombre+' '+(x.telefono||'')+' '+(x.etiquetas||[]).join(' ')).indexOf(q)>-1)})}
 function listaPros(){
   var V=filtrados(),f=S.filtro||'todos',orden=function(a,b){return RANGO[grupoDe(a)]-RANGO[grupoDe(b)]||pts(b)-pts(a)||(a.creado<b.creado?1:-1)};
   if(!V.length)return '<p class="nota">Nadie en esta etapa por ahora.</p>';
-  var tope=40,sub=function(p){return (f==='todos'?nombreEtapa(p.estado)+' · ':'')+nombreGrupo(grupoDe(p)).replace(/^\S+\s/,'')+(p.calificado?' · '+pts(p)+' pts':'')+((p.etiquetas||[]).length?' · '+p.etiquetas[0]:'')};
+  var tope=40,sub=function(p){return (f==='todos'?nombreEtapa(p.estado)+' · ':'')+nombreGrupo(grupoDe(p)).replace(/^\S+\s/,'')+(p.calificado?' · '+pts(p)+' pts':'')+((p.etiquetas||[]).length?' · '+p.etiquetas.join(', '):'')+(p.proximoSeg?' · 📅 '+fechaCorta(p.proximoSeg):'')+(p.noPorque&&p.estado==='descartada'?' · '+p.noPorque:'')};
   V.sort(orden);
   return '<h3>'+(f==='todos'?'Todas':esc(nombreEtapa(f)))+' ('+V.length+')</h3><div class="lista">'+V.slice(0,tope).map(function(p){return filaP(p,sub(p),null,true)}).join('')+'</div>'+
     (V.length>tope?'<p class="nota">Y '+(V.length-tope)+' más. Usa el buscador para encontrarlas.</p>':'')}
 function vProspectos(){
   var L=lista(),f=S.filtro||'todos',g=S.fg||'todos';
   var h='<section class="sec"><span class="eyebrow">Mis prospectos</span><h2>'+L.length+' en tu lista</h2>'+
-    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button>'+(esAdmin()&&L.length?'<button class="btn sec2" data-act="env-abrir">🎁 Enviar a una alumna</button>':'')+'</div></section>';
+    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button>'+(esAdmin()&&L.length?'<button class="btn sec2" data-act="env-abrir">🎁 Enviar a una alumna</button>':'')+
+    (CFG.puente&&L.some(function(x){return esLI(x)&&!x.email&&!x.correoBuscado})?'<button class="btn sec2" data-act="li-correos"'+(BUS.buscandoCorreos?' disabled':'')+'>'+(BUS.buscandoCorreos?'Buscando correos…':'📧 Buscar correos de LinkedIn')+'</button>':'')+'</div></section>';
   if(!L.length)return h+'<p class="nota">Agrega personas una por una, importa una lista (por ejemplo tus etiquetas de WhatsApp) o búscalas en Encontrar.</p>';
   var cnt=function(id){return L.filter(function(x){return x.estado===id||(id==='listo'&&x.estado==='nuevo')}).length};
   h+='<section class="sec"><small class="nota">Tu camino de venta · toca una etapa para ver a esas personas</small><div class="embudo">'+[['revisar',nombreFija('revisar')]].concat(camino()).map(function(e){
@@ -1355,6 +1404,9 @@ function vProspectos(){
     var n=x[0]==='todos'?L.length:L.filter(function(y){return (y.perfilId||perfilesL()[0].id)===x[0]}).length;return '<button data-act="fperfil" data-v="'+x[0]+'" aria-pressed="'+((S.fp||'todos')===x[0])+'">'+esc(x[1])+' '+n+'</button>'}).join('')+'</div>';
   h+='<div class="filtros" aria-label="Grupo">'+[['todos','Todos los grupos']].concat(GRUPOS).map(function(x){var n=x[0]==='todos'?L.length:L.filter(function(y){return grupoDe(y)===x[0]}).length;
     return n||x[0]==='todos'?'<button data-act="fgrupo" data-v="'+x[0]+'" aria-pressed="'+(g===x[0])+'">'+x[1]+' '+n+'</button>':''}).join('')+'</div>';
+  var usadas=[];L.forEach(function(y){(y.etiquetas||[]).forEach(function(t){if(usadas.indexOf(t)<0)usadas.push(t)})});
+  if(usadas.length)h+='<div class="filtros" aria-label="Etiqueta">'+[''].concat(misEtiquetas().filter(function(t){return usadas.indexOf(t)>-1}).concat(usadas.filter(function(t){return misEtiquetas().indexOf(t)<0}))).map(function(t){var n=t?L.filter(function(y){return (y.etiquetas||[]).indexOf(t)>-1}).length:L.length;
+    return '<button data-act="fetq" data-v="'+esc(t)+'" aria-pressed="'+((S.fe||'')===t)+'">'+(t?'🏷 '+esc(t):'Todas las etiquetas')+' '+n+'</button>'}).join('')+'</div>';
 
   return h+'<div id="lista-pros" class="sec">'+listaPros()+'</div>';
 }
@@ -1400,7 +1452,7 @@ function vMedir(){
     h+='<section class="sec"><h3>Por puntaje</h3><div class="panel tabla"><table>'+cab.replace('%NOM%','Tipo')+porTemp.map(function(x){return fila(TEMP[x[0]],x[1])}).join('')+'</table></div></section>';
   }
   var ideas=[];
-  if(con.length<10)ideas.push('Aún es pronto para sacar conclusiones. Con 10 contactadas ya se empieza a ver un patrón (llevas '+con.length+').');
+  if(con.length<10)ideas.push('Aún es pronto para sacar conclusiones. Con 10 personas contactadas ya se empieza a ver un patrón (llevas '+con.length+').');
   else{
     var mejor=porCanal.filter(function(x){return x[1].length>=3}).sort(function(a,b){return b[1].filter(function(y){return y.respondioEn}).length/b[1].length-a[1].filter(function(y){return y.respondioEn}).length/a[1].length})[0];
     if(mejor)ideas.push('Tu mejor canal hasta ahora es '+CANALES[mejor[0]]+'. Pon ahí la mayor parte de tu tiempo.');
@@ -1409,6 +1461,8 @@ function vMedir(){
       ideas.push(rc>rf?'Las de puntaje alto responden más. El puntaje está acertando: prioriza esas.':'Las de puntaje alto no están respondiendo más que las frías. Conviene revisar tus señales en el perfil.')}
     if(res.length/con.length<0.15)ideas.push('Responden pocas. Antes de buscar más gente, prueba otro primer mensaje.');
   }
+  var nos={};L.filter(function(x){return x.noPorque}).forEach(function(x){(nos[x.noPorque]=nos[x.noPorque]||[]).push(x)});var kn=Object.keys(nos).sort(function(a,b){return nos[b].length-nos[a].length});
+    if(kn.length)h+='<section class="sec"><h3>Por qué me dicen que no</h3><p class="nota">Si un motivo se repite, es una pista para ajustar tu oferta o a quién le escribes.</p><div class="panel tabla"><table><tr><th>Motivo</th><th>Personas</th></tr>'+kn.map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+nos[k].length+'</td></tr>'}).join('')+'</table></div></section>';
   h+='<section class="sec"><h3>Lo que dicen tus números</h3><div class="panel">'+ideas.map(function(i){return '<p>'+i+'</p>'}).join('')+'</div></section>';
   return h;
 }
@@ -1500,13 +1554,13 @@ function pintaHoja(){
   else if(e==='contactada')acciones='<button class="btn" data-act="etapa" data-v="respondio">Me respondió</button><button class="btn sec2" data-act="etapa" data-v="seguimiento">Envié seguimiento</button><button class="btn sec2" data-act="etapa" data-v="descanso">'+esc(nombreFija('descanso'))+'</button>';
   else if(em)acciones='<button class="btn" data-act="etapa" data-v="avanzar">'+(sig==='cliente'?'¡Compró! ':'Pasó a: ')+esc(sig==='cliente'?'':nomSig)+'</button>'+(sig!=='cliente'?'<button class="btn sec2" data-act="etapa" data-v="cliente">Compró</button>':'')+'<button class="btn sec2" data-act="etapa" data-v="descanso">'+esc(nombreFija('descanso'))+'</button>';
   else if(e==='descanso'||e==='descartada')acciones='<button class="btn" data-act="etapa" data-v="retomar">Retomar contacto</button>';
-  var avisoSeg=e==='contactada'?'<p class="nota">'+(p.seguimientos>=seg().maxSeg-1&&p.seguimientos>0?'Si no responde al próximo seguimiento, la app la deja descansar '+seg().descanso+' días.':'Próximo seguimiento: '+esc(p.proximoSeg||'sin fecha')+'.')+'</p>':
+  var avisoSeg=e==='contactada'?'<p class="nota">'+(p.seguimientos>=seg().maxSeg-1&&p.seguimientos>0?'Si no responde al próximo seguimiento, la app deja descansar este contacto '+seg().descanso+' días.':'Próximo seguimiento: '+esc(p.proximoSeg||'sin fecha')+'.')+'</p>':
     e==='descanso'?'<p class="nota">Descansando hasta el '+esc(p.proximoSeg||'—')+'. Ese día aparece en "Hoy te toca".</p>':'';
   var esSeg=e==='contactada',msjCampo=esSeg?'mensajeSeg':'mensaje',msjTxt=(esSeg?p.mensajeSeg:p.mensaje)||(p.canal==='email'&&!esSeg?correoTexto(p).cuerpo.replace('\n\n'+BAJA_CORREO,''):mensajeBase(p)),wa=waLink(p,msjTxt);
   var histo=(p.historial||[]).slice(0,8);
   var C=camino(),ic=C.map(function(x){return x[0]}).indexOf(e==='nuevo'?'listo':e);
   var preg=e==='revisar'?'¿Calza con tu cliente ideal?':(e==='listo'||e==='nuevo')?'¿Ya le escribiste?':e==='contactada'?'Le escribiste'+(p.contactadaEn?' el '+p.contactadaEn:'')+'. ¿Respondió?':
-    em?'Está en: '+em.nombre+'. ¿Qué pasó?':e==='cliente'?'¡Es tu cliente! Cuando sea buen momento, pídele una referida.':e==='descanso'?'En pausa hasta el '+(p.proximoSeg||'—')+'.':'Está descartada.';
+    em?'Está en: '+em.nombre+(ofreciendo(p)?' · le ofreciste: '+ofreciendo(p):'')+'. ¿Qué pasó?':e==='cliente'?'¡Es tu cliente! Cuando sea buen momento, pídele una referida.':e==='descanso'?'En pausa hasta el '+(p.proximoSeg||'—')+'.':'Quedó fuera de tu lista.';
   var fuera=ic<0?'<p class="nota">Ahora está en: <b>'+esc(nombreEtapa(e))+'</b>. Toca una etapa para moverla.</p>':'';
   el.innerHTML='<div class="barra"><button data-act="cerrar">‹ Volver</button>'+(p.calificado?insignia(p):'<span class="pt sin">'+nombreGrupo(grupoDe(p))+'</span>')+'</div><div class="wrap">'+
    '<section class="sec" style="flex-direction:row;align-items:center;gap:12px"><span class="av" style="width:52px;height:52px;font-size:1.05rem;background:'+(COLOR_G[grupoDe(p)]||'#6B6478')+'">'+esc(iniciales(p.nombre))+'</span>'+
@@ -1516,21 +1570,35 @@ function pintaHoja(){
      '<div class="camino">'+C.map(function(x,k){return '<button type="button" class="'+(k<ic?'hecha':k===ic?'actual':'')+'" data-act="ir-etapa" data-v="'+x[0]+'" aria-label="Mover a '+esc(x[1])+'"><i></i>'+esc(x[1])+'</button>'}).join('')+'</div></section>'+
    '<section class="accion"><small class="nota">Lo que toca ahora</small><div class="preg">'+esc(preg)+'</div>'+avisoSeg+(acciones?'<div class="fila">'+acciones+'</div>':'')+
      (em&&em.fecha?'<label class="campo" for="fp-cita">Fecha de '+esc(em.nombre.toLowerCase())+'<small>La app te avisa el día antes.</small><input type="date" id="fp-cita" data-pf="citaEn" value="'+esc(p.citaEn)+'"></label>':'')+'</section>'+
+   '<section class="sec panel" style="gap:8px"><b>📅 Próximo seguimiento</b>'+
+     '<label class="campo" for="fp-prox"><span hidden>Fecha</span><input type="date" id="fp-prox" data-pf="proximoSeg" value="'+esc(p.proximoSeg)+'"></label>'+
+     '<div class="opcs">'+[['7','En 1 semana'],['30','En 1 mes'],['90','En 3 meses'],['enero','En enero'],['no','Sin fecha']].map(function(x){return '<button type="button" class="opc" data-act="prox" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+     '<label class="campo" for="fp-acuerdo">En qué quedamos<small>Ej: "Retoma en marzo, cuando termine su proyecto".</small><input type="text" id="fp-acuerdo" data-pf="acuerdo" value="'+esc(p.acuerdo)+'"></label>'+
+     '<p class="nota" style="margin:0">Ese día te aparece en Hoy, en "Quedaste en retomar".</p></section>'+
+   (p.noPorque&&(e==='descartada'||e==='descanso')?'<section class="sec panel" style="gap:4px"><b>Por qué no</b><p class="nota" style="margin:0"><b>'+esc(p.noPorque)+'</b>'+(p.noNota?' · '+esc(p.noNota):'')+(p.noEn?' ('+esc(fechaCorta(p.noEn))+')':'')+'</p></section>':'')+
    '<details class="sec grp"'+((e==='listo'||e==='nuevo'||e==='contactada'||e==='descanso')?' open':'')+'><summary>'+(esSeg?'Mensaje de seguimiento':'Mensaje para enviar')+' <span class="cnt">editar</span></summary>'+
      '<label class="campo" for="fp-mensaje"><span hidden>Mensaje</span><textarea id="fp-mensaje" data-pf="'+msjCampo+'" style="min-height:110px">'+esc(msjTxt)+'</textarea></label>'+
-     '<div class="fila">'+(wa?'<a class="btn wa" id="fp-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Abrir WhatsApp con este mensaje</a>':'')+'<button class="btn '+(wa?'sec2':'')+'" data-act="copiar">Copiar mensaje</button>'+(IA?'<button class="btn sec2" data-act="ia-msj"'+(ocupada?' disabled':'')+'>'+(ocupada==='msj'?'Pensando…':'Escribir con IA')+'</button>':'')+'</div>'+
+     '<div class="fila">'+(wa?'<a class="btn wa" id="fp-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Abrir WhatsApp con este mensaje</a>':'')+'<button class="btn '+(wa?'sec2':'')+'" data-act="copiar">Copiar mensaje</button>'+(puedeIA()?'<button class="btn sec2" data-act="ia-msj"'+(ocupada?' disabled':'')+'>'+(ocupada==='msj'?'Escribiendo…':'✨ Escribir con mi estilo')+'</button>':'')+'</div>'+
+     (puedeIA()&&!estiloMsj().ejemplos?'<p class="nota">Para que suene como tú, pega tus mensajes reales en <button type="button" class="opc" data-act="cuenta">Mi cuenta → Mi estilo</button></p>':'')+
      (wa||p.canal!=='whatsapp'?'':'<p class="nota">Agrega su WhatsApp en "Sus datos" para abrir el chat directo.</p>')+
-     (p.email?'<div><a class="btn sec2" style="text-decoration:none;display:inline-flex" href="'+esc(correoLink(p))+'" target="_blank" rel="noopener" data-act="fp-correo">✉️ Escribirle por correo</a></div>':'')+'</details>'+
-   (S.meta.systeme&&S.meta.systeme.clave&&e!=='revisar'?'<section class="sec panel" style="gap:6px"><b>Systeme.io</b>'+(p.systemeEn?'<p class="nota" style="margin:0">✓ Está en tu Systeme.io desde el '+esc(p.systemeEn)+'.</p>':'<p class="nota" style="margin:0">¿Te dijo que sí a algo (tu regalo, una sesión)? Pásala a tu lista de correos con la etiqueta <b>'+esc(S.meta.systeme.etiqueta||'prospecto-app')+'</b>. Solo personas que aceptaron.</p>')+
+     (p.email?'<div><a class="btn sec2" style="text-decoration:none;display:inline-flex" href="'+esc(correoLink(p))+'" target="_blank" rel="noopener" data-act="fp-correo">✉️ Escribirle por correo</a></div>':
+       esLI(p)&&CFG.puente?'<div><button class="btn sec2" data-act="li-correo"'+(BUS.buscandoCorreos?' disabled':'')+'>'+(BUS.buscandoCorreos?'Buscando su correo…':p.correoBuscado?'Volver a buscar su correo':'📧 Buscar su correo de trabajo')+'</button></div><p class="nota" style="margin:0">'+(p.correoBuscado?'No encontramos un correo de trabajo el '+esc(fechaCorta(p.correoBuscado))+'.':'Si LinkedIn no te deja escribirle, busca su correo de trabajo (cobra solo si lo encuentra).')+'</p>':'')+'</details>'+
+   (S.meta.systeme&&S.meta.systeme.clave&&e!=='revisar'?'<section class="sec panel" style="gap:6px"><b>Systeme.io</b>'+(p.systemeEn?'<p class="nota" style="margin:0">✓ Está en tu Systeme.io desde el '+esc(p.systemeEn)+'.</p>':'<p class="nota" style="margin:0">¿Te dijo que sí a algo (tu regalo, una sesión)? Pasa a esta persona a tu lista de correos con la etiqueta <b>'+esc(S.meta.systeme.etiqueta||'prospecto-app')+'</b>. Solo personas que aceptaron.</p>')+
      (p.email?'<div><button class="btn'+(p.systemeEn?' sec2':'')+'" data-act="sys-pasar">'+(p.systemeEn?'Volver a pasar':'Pasar a Systeme.io')+'</button></div>':'<p class="nota" style="margin:0">Agrega su correo en "Sus datos" para pasarla.</p>')+'</section>':'')+
    '<section class="sec"><small class="nota" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">Qué tan cercana es</small><div class="opcs">'+GRUPOS.map(function(g){return '<button type="button" class="opc" data-act="pgrupo" data-v="'+g[0]+'" aria-pressed="'+(grupoDe(p)===g[0])+'">'+g[1].replace(/^\S+\s/,'')+'</button>'}).join('')+'</div></section>'+
+   (function(){var cat=misEtiquetas(),mias=p.etiquetas||[],todas=cat.concat(mias.filter(function(t){return cat.indexOf(t)<0}));
+     return '<section class="sec"><small class="nota" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">Etiquetas · puedes marcar varias</small><div class="opcs">'+todas.map(function(t){return '<button type="button" class="opc" data-act="petq" data-v="'+esc(t)+'" aria-pressed="'+(mias.indexOf(t)>-1)+'">'+esc(t)+'</button>'}).join('')+'</div>'+
+       '<div class="fila" style="gap:6px"><input type="text" id="fp-etq" placeholder="Nueva etiqueta" style="flex:1;min-width:0"><button type="button" class="ba" data-act="petq-add">Agregar</button></div></section>'})()+
+   '<section class="sec"><small class="nota" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">Mis servicios con esta persona</small>'+
+     (etapaMedio(p.estado)&&servicios().length&&!ofreciendo(p)?'<p class="nota" style="margin:0;color:var(--cal)">Marca qué le ofreciste, así el mensaje de seguimiento habla de eso.</p>':'')+
+     (servicios().length?servicios().map(function(sv,i){var st=(p.servicios||{})[sv]||'';return '<div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.92rem">'+esc(sv)+'</b><div class="opcs">'+SRV_EST.map(function(x){return '<button type="button" class="opc" data-act="psrv" data-i="'+i+'" data-v="'+x[0]+'" aria-pressed="'+(st===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'}).join(''):
+      '<p class="nota" style="margin:0">Aún no cargas tus servicios. <button type="button" class="opc" data-act="proceso">Agregarlos en Mi proceso de venta</button></p>')+'</section>'+
    '<details class="sec grp"><summary>Sus datos y notas <span class="cnt">ver</span></summary>'+
      '<label class="campo" for="fp-tel">WhatsApp<small>Con código de país, ej: +56 9 1234 5678.</small><input type="text" id="fp-tel" data-pf="telefono" inputmode="tel" value="'+esc(p.telefono)+'"></label>'+
      '<label class="campo" for="fp-email">Correo<small>Solo si lo publica o te lo dio.</small><input type="email" id="fp-email" data-pf="email" inputmode="email" value="'+esc(p.email||'')+'"></label>'+
      (p.canal==='whatsapp'?'':linksPerfil(p)+'<label class="campo" for="fp-perfil">Enlace a su '+CANALES[p.canal]+'<input type="url" id="fp-perfil" data-pf="perfil" inputmode="url" value="'+esc(p.perfil)+'"></label>')+
      '<label class="campo" for="fp-dolor">Qué le duele<small>En una frase, con sus palabras.</small><input type="text" id="fp-dolor" data-pf="dolor" value="'+esc(p.dolor)+'"></label>'+
-     '<label class="campo" for="fp-acuerdo">En qué quedamos<input type="text" id="fp-acuerdo" data-pf="acuerdo" value="'+esc(p.acuerdo)+'"></label>'+
-     '<label class="campo" for="fp-prox">Próximo contacto<small>Cámbiala si quedaron en otra fecha.</small><input type="date" id="fp-prox" data-pf="proximoSeg" value="'+esc(p.proximoSeg)+'"></label>'+
+
      '<label class="campo" for="fp-notas">Notas<small>Lo que viste de esta persona o lo último que conversaron (puedes pegar el chat).</small><textarea id="fp-notas" data-pf="notas">'+esc(p.notas)+'</textarea></label></details>'+
    (histo.length?'<details class="sec grp"><summary>Historial <span class="cnt">'+histo.length+'</span></summary><ul class="histo">'+histo.map(function(x){return '<li>'+esc(x.f)+' · '+esc(x.t)+'</li>'}).join('')+'</ul></details>':'')+
    '<details class="sec grp"><summary>Calificar con puntaje <span class="cnt">opcional</span></summary>'+
@@ -1540,7 +1608,12 @@ function pintaHoja(){
        '<p class="nota">'+esc(sen[d[1]].join(' · '))+'</p><div class="escala" role="group" aria-label="'+d[2]+'">'+[0,1,2,3,4,5].map(function(n){
          return '<button data-act="punto" data-d="'+d[0]+'" data-v="'+n+'" aria-pressed="'+(p.calificado&&Number(p[d[0]])===n)+'">'+n+'</button>'}).join('')+'</div></div>'}).join('')+'</details>'+
    (esAdmin()?'<div><button class="btn sec2" data-act="env-uno">🎁 Enviar a una alumna</button></div>':'')+
-   '<div class="fila">'+(e!=='descartada'&&e!=='cliente'?'<button class="btn peligro" data-act="etapa" data-v="descartar">Descartar</button>':'')+
+   (hoja.no?'<section class="sec panel" style="gap:8px;border-color:#E8C9C0"><b>¿Por qué no?</b><div class="opcs">'+motivosNo().map(function(m){return '<button type="button" class="opc" data-act="no-motivo" data-v="'+esc(m)+'" aria-pressed="'+(hoja.noM===m)+'">'+esc(m)+'</button>'}).join('')+'</div>'+
+     '<label class="campo" for="fp-no-nota">Qué pasó<small>Opcional. Ej: "Ya tiene coach y ninguno de mis servicios es lo que necesita".</small><textarea id="fp-no-nota" style="min-height:70px">'+esc(hoja.noNota||'')+'</textarea></label>'+
+     '<label class="campo" for="fp-no-fecha">¿Retomar más adelante?<small>Si pones fecha, queda en pausa y la app te avisa ese día. Si no, queda descartado/a.</small><input type="date" id="fp-no-fecha" value="'+esc(hoja.noF||'')+'"></label>'+
+     '<div class="opcs"><button type="button" class="opc" data-act="no-fecha" data-v="90">En 3 meses</button><button type="button" class="opc" data-act="no-fecha" data-v="enero">En enero</button></div>'+
+     '<div class="fila"><button class="btn" data-act="no-ok"'+(hoja.noM?'':' disabled')+'>Guardar</button><button class="btn sec2" data-act="no-cancelar">Cancelar</button></div></section>':'')+
+   '<div class="fila">'+(e!=='descartada'&&e!=='cliente'&&!hoja.no?'<button class="btn peligro" data-act="no-abrir">Me dijo que no / Descartar</button>':'')+
      '<button class="btn peligro" data-act="borrar">'+(borrarListo?'Toca otra vez para borrar':'Borrar prospecto')+'</button></div></div>';
 }
 /* ---------- Revisar con tarjetas ---------- */
@@ -1600,6 +1673,11 @@ function hojaCuenta(){
    '<section class="sec"><h3>Contraseña</h3>'+
    '<label class="campo" for="nueva-clave">Nueva contraseña<small>Mínimo 6 caracteres.</small><input type="password" id="nueva-clave" autocomplete="new-password"></label>'+
    '<div><button class="btn" data-act="cambiar-clave">Guardar contraseña nueva</button></div></section>'+
+   '<section class="sec"><h3>Mi estilo de mensajes</h3><p class="nota">La IA escribe cada mensaje como tú lo escribirías, con lo que sabe de esa persona. Mientras más ejemplos reales, mejor.</p>'+
+     '<label class="campo" for="est-ej">Mis mensajes reales<small>Pega de 3 a 10 mensajes que hayas enviado (ideal: los que te respondieron). Sepáralos con una línea que diga ---</small><textarea id="est-ej" data-estilo="ejemplos" style="min-height:200px" placeholder="Hola Carla! 😊 Vi tu publicación sobre...\n---\nHola Paula, ¿cómo estás?...">'+esc(estiloMsj().ejemplos)+'</textarea></label>'+
+     '<label class="campo" for="est-tono">Cómo soy y cómo hablo<small>Opcional. Ej: "Cercana, chilena, uso emojis suaves, tuteo, nunca hablo de precios en el primer mensaje".</small><textarea id="est-tono" data-estilo="tono" style="min-height:70px">'+esc(estiloMsj().tono)+'</textarea></label>'+
+     '<label class="campo" for="est-evitar">Palabras o frases que nunca usaría<small>Opcional. Separa con comas. Ej: oportunidad única, emprendedora exitosa, agenda tu llamada.</small><input type="text" id="est-evitar" data-estilo="evitar" value="'+esc(estiloMsj().evitar)+'"></label>'+
+     '<p class="nota">'+(estiloMsj().ejemplos?'✓ '+estiloMsj().ejemplos.split(/\n\s*-{3,}\s*\n/).filter(function(x){return x.trim()}).length+' ejemplos guardados. Pruébalo en la ficha de una persona con "✨ Escribir con mi estilo".':'Se guarda solo mientras escribes.')+'</p></section>'+
    '<section class="sec"><h3>Systeme.io</h3><p class="nota">Conéctalo para pasar a tu lista de correos, con un toque, a las personas que te dijeron que sí. La clave se crea en Systeme.io → tu perfil → Configuración → Claves API públicas.</p>'+
      '<label class="campo" for="sys-clave">Tu clave de Systeme.io<input type="password" id="sys-clave" autocomplete="off" value="'+esc((S.meta.systeme||{}).clave||'')+'"></label>'+
      '<label class="campo" for="sys-tag">Etiqueta que se les pone<small>Para quienes te dijeron que sí. Úsala en Systeme.io para que entren a tu secuencia.</small><input type="text" id="sys-tag" value="'+esc((S.meta.systeme||{}).etiqueta||'prospecto-app')+'"></label>'+
@@ -1657,9 +1735,14 @@ function hojaProceso(){var M=medio(),sg=seg(),ne=S.meta.nombresEtapa||{},ms=S.me
    '<section class="sec"><h2>Seguimientos</h2>'+
    [['primero','Primer seguimiento','días después de tu primer mensaje'],['segundo','Siguiente seguimiento','días después del anterior'],['maxSeg','Máximo de seguimientos','luego descansa'],['descanso','Días de descanso','antes de volver a saludar']].map(function(x){
      return '<label class="campo" for="sg-'+x[0]+'">'+x[1]+'<small>'+x[2]+'</small><input type="number" min="1" max="120" id="sg-'+x[0]+'" data-seg="'+x[0]+'" value="'+esc(sg[x[0]])+'"></label>'}).join('')+'</section>'+
+   '<section class="sec"><h2>Etiquetas, servicios y motivos</h2><p class="nota">Uno por línea. Los usas en la ficha de cada persona.</p>'+
+   '<label class="campo" for="ls-etq">Mis etiquetas<small>Ej: Cliente, Ex cliente, Alumna, Comunidad.</small><textarea id="ls-etq" data-lista="etiquetasMias" style="min-height:110px">'+esc(misEtiquetas().join('\n'))+'</textarea></label>'+
+   '<label class="campo" for="ls-srv">Mis servicios<small>Para marcar cuál conoce, cuál le ofreciste y cuál compró.</small><textarea id="ls-srv" data-lista="servicios" style="min-height:110px" placeholder="Diagnóstico de negocio\nMentoría Construye y Sostiene\nWorkshop">'+esc(servicios().join('\n'))+'</textarea></label>'+
+   '<label class="campo" for="ls-no">Motivos de "no"<small>Para saber por qué te dicen que no y mejorar tu oferta.</small><textarea id="ls-no" data-lista="motivosNo" style="min-height:130px">'+esc(motivosNo().join('\n'))+'</textarea></label></section>'+
    '<section class="sec"><h2>Mensajes base</h2><p class="nota">Escríbelos con tu voz. {nombre} se cambia por el nombre de cada persona. Siempre puedes ajustarlos antes de enviar.</p>'+
    GRUPOS.filter(function(g){return g[0]!=='fuera'}).map(function(g){return '<label class="campo" for="ms-'+g[0]+'">'+g[1]+'<textarea id="ms-'+g[0]+'" data-msj="'+g[0]+'">'+esc(ms[g[0]]||MSJ_BASE[g[0]])+'</textarea></label>'}).join('')+
-   '<label class="campo" for="ms-seg">Seguimiento<textarea id="ms-seg" data-msj="seguimiento">'+esc(ms.seguimiento||MSJ_BASE.seguimiento)+'</textarea></label>'+
+   '<label class="campo" for="ms-seg">Seguimiento (no respondió)<textarea id="ms-seg" data-msj="seguimiento">'+esc(ms.seguimiento||MSJ_BASE.seguimiento)+'</textarea></label>'+
+   '<label class="campo" for="ms-of">Seguimiento de lo que ofreciste<small>{servicio} se cambia por lo que marcaste en su ficha (ej: catálogo digital).</small><textarea id="ms-of" data-msj="oferta">'+esc(ms.oferta||MSJ_BASE.oferta)+'</textarea></label>'+
    '<div><button class="btn" data-act="cerrar">Listo</button></div></section></div>'}
 function regDe(p){return registro().filter(function(b){return b.id===p.busId})[0]||null}
 function aEtapa(p,id){p.estado=id;var em=etapaMedio(id);
@@ -1677,7 +1760,7 @@ function mover(p,a){
   else if(a==='cliente'){p.estado='cliente';p.clienteEn=h;p.respondioEn=p.respondioEn||h;p.contactadaEn=p.contactadaEn||h;p.proximoSeg='';anota(p,'¡Compró!')}
   else if(a==='descanso'){p.estado='descanso';p.proximoSeg=enDias(sg.descanso);anota(p,nombreFija('descanso'))}
   else if(a==='retomar'){p.estado='listo';p.seguimientos=0;p.proximoSeg='';anota(p,'Retomar contacto')}
-  else if(a==='descartar'){p.estado='descartada';p.proximoSeg='';anota(p,'Descartada')}
+  else if(a==='descartar'){p.estado='descartada';p.proximoSeg='';anota(p,'Descartado/a')}
   Store.pro(p);
 }
 var tRel=0;
@@ -1714,6 +1797,7 @@ document.addEventListener('click',function(ev){
   if(a==='mover-a'){var pm=S.pros[v];if(pm){irEtapa(pm,b.dataset.m);S.menuP='';render();toast('Movida a '+nombreEtapa(pm.estado)+'.')}return}
   if(a==='grupo-a'){var pg2=S.pros[v];if(pg2){pg2.grupo=b.dataset.m;anota(pg2,'Grupo: '+nombreGrupo(pg2.grupo));Store.pro(pg2);var lp1=$('#lista-pros');if(lp1)lp1.innerHTML=listaPros()}return}
   if(a==='bus-vista'){BUS.vista=v;render();return}
+  if(a==='li-correos'){var Fc=filtrados().filter(function(x){return esLI(x)&&!x.email&&!x.correoBuscado});if(!Fc.length){toast('En esta vista no hay perfiles de LinkedIn sin correo.');return}buscarCorreos(Fc.map(function(x){return x.id}));return}
   if(a==='env-recibir'){b.disabled=true;recibirEnvios();return}
   if(a==='env-abrir'){var Fv=filtrados();if(!Fv.length){toast('No hay nadie con estos filtros.');return}hoja={tipo:'enviar',ids:Fv.map(function(x){return x.id}),sel:{}};if(!ALUMNAS.length)cargarAlumnas().then(function(){if(hoja&&hoja.tipo==='enviar')pintaHoja()});pintaHoja();$('#hoja').scrollTop=0;return}
   if(a==='env-uno'){if(!p)return;hoja={tipo:'enviar',ids:[p.id],sel:{},volver:p.id};if(!ALUMNAS.length)cargarAlumnas().then(function(){if(hoja&&hoja.tipo==='enviar')pintaHoja()});pintaHoja();$('#hoja').scrollTop=0;return}
@@ -1770,7 +1854,7 @@ document.addEventListener('click',function(ev){
   if(a==='rutas-admin'){hoja={tipo:'rutas-admin',nicho:'independiente'};pintaHoja();$('#hoja').scrollTop=0;cargarSugerencias().then(function(){if(hoja&&hoja.tipo==='rutas-admin')pintaHoja()});return}
   if(a==='sg-ok'||a==='sg-no'){var sg=SUGERENCIAS.filter(function(x){return String(x.id)===v})[0];if(!sg)return;
     var paso=a==='sg-ok'?SB.from('pi_rutas').insert({nicho:sg.nicho,titulo:sg.titulo,url:sg.url,que:'Recomendada: '+(sg.ciudad?'encontrada en '+sg.ciudad:'lugar con personas de tu nicho'),activa:true}).then(function(r){if(r.error)throw r.error}):Promise.resolve();
-    paso.then(function(){return SB.from('pi_sugerencias').delete().eq('id',sg.id)}).then(function(){return Promise.all([cargarSugerencias(),cargarRutasMentora()])}).then(function(){pintaHoja();toast(a==='sg-ok'?'Ruta recomendada a tus alumnos.':'Descartada.')}).catch(function(){toast('No se pudo. ¿Corriste el SQL nuevo en Supabase?')});return}
+    paso.then(function(){return SB.from('pi_sugerencias').delete().eq('id',sg.id)}).then(function(){return Promise.all([cargarSugerencias(),cargarRutasMentora()])}).then(function(){pintaHoja();toast(a==='sg-ok'?'Ruta recomendada a tus alumnos.':'Descartado.')}).catch(function(){toast('No se pudo. ¿Corriste el SQL nuevo en Supabase?')});return}
   if(a==='ra-nicho'){hoja.nicho=v;pintaHoja();return}
   if(a==='ra-guardar'){var nr={nicho:hoja.nicho,titulo:($('#ra-t')||{}).value||'',url:($('#ra-u')||{}).value||'',que:($('#ra-q')||{}).value||'',activa:true};
     if(!nr.titulo||!/^https?:\/\//.test(nr.url)){toast('Falta el nombre o un enlace con https://');return}
@@ -1801,6 +1885,7 @@ document.addEventListener('click',function(ev){
   if(a==='tab'){S.tab=v;render();window.scrollTo(0,0)}
   else if(a==='filtro'){S.filtro=v;S.menuP='';S.tab='prospectos';render()}
   else if(a==='fgrupo'){S.fg=v;render()}
+  else if(a==='fetq'){S.fe=v;render()}
   else if(a==='fperfil'){S.fp=v;render()}
   else if(a==='perfil-ir'){cambiarPerfil(v);render()}
   else if(a==='perfil-nuevo'){nuevoPerfil();render();window.scrollTo(0,0);toast('Perfil nuevo creado. Ponle nombre y completa sus preguntas.')}
@@ -1843,6 +1928,21 @@ document.addEventListener('click',function(ev){
   else if(a==='copiar'){var t=$('#fp-mensaje'),txt=t.value;
     var falla=function(){t.focus();t.select();toast('Selecciónalo y cópialo a mano.')};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast('Mensaje copiado. Pégalo en '+CANALES[p.canal]+'.')},falla);else falla()}
+  else if(a==='li-correo'){if(!p)return;p.correoBuscado='';buscarCorreos([p.id])}
+  else if(a==='prox'){if(!p)return;p.proximoSeg=v==='no'?'':v==='enero'?enEnero():enDias(Number(v));anota(p,p.proximoSeg?'Seguimiento agendado para el '+fechaCorta(p.proximoSeg):'Sin fecha de seguimiento');Store.pro(p);pintaHoja();toast(p.proximoSeg?'Te aviso el '+fechaCorta(p.proximoSeg)+'.':'Sin fecha.')}
+  else if(a==='petq'){if(!p)return;var et=p.etiquetas||[];p.etiquetas=et.indexOf(v)>-1?et.filter(function(x){return x!==v}):et.concat(v);Store.pro(p);pintaHoja()}
+  else if(a==='petq-add'){if(!p)return;var nt=(($('#fp-etq')||{}).value||'').trim();if(!nt){toast('Escribe la etiqueta.');return}
+    if(misEtiquetas().indexOf(nt)<0){S.meta.etiquetasMias=misEtiquetas().concat(nt);Store.meta()}if((p.etiquetas||[]).indexOf(nt)<0)p.etiquetas=(p.etiquetas||[]).concat(nt);Store.pro(p);pintaHoja()}
+  else if(a==='psrv'){if(!p)return;var sv=servicios()[Number(b.dataset.i)];if(!sv)return;p.servicios=Object.assign({},p.servicios||{});
+    if(p.servicios[sv]===v)delete p.servicios[sv];else{p.servicios[sv]=v;anota(p,sv+': '+(SRV_EST.filter(function(x){return x[0]===v})[0]||['',''])[1].toLowerCase())}Store.pro(p);pintaHoja()}
+  else if(a==='no-abrir'){hoja.no=true;hoja.noM='';hoja.noNota='';hoja.noF='';pintaHoja()}
+  else if(a==='no-cancelar'){hoja.no=false;pintaHoja()}
+  else if(a==='no-motivo'){hoja.noM=v;hoja.noNota=($('#fp-no-nota')||{}).value||'';hoja.noF=($('#fp-no-fecha')||{}).value||'';pintaHoja()}
+  else if(a==='no-fecha'){hoja.noNota=($('#fp-no-nota')||{}).value||'';hoja.noF=v==='enero'?enEnero():enDias(Number(v));pintaHoja()}
+  else if(a==='no-ok'){if(!p||!hoja.noM)return;var nn=(($('#fp-no-nota')||{}).value||'').trim(),nf=(($('#fp-no-fecha')||{}).value||'').trim();
+    p.noPorque=hoja.noM;p.noNota=nn;p.noEn=hoy();
+    if(nf){p.estado='descanso';p.proximoSeg=nf;p.seguimientos=0;anota(p,'No por ahora ('+hoja.noM+'). Retomar el '+fechaCorta(nf))}else{p.estado='descartada';p.proximoSeg='';anota(p,'Me dijo que no: '+hoja.noM)}
+    Store.pro(p);hoja.no=false;pintaHoja();render();toast(nf?'En pausa. Te aviso el '+fechaCorta(nf)+'.':'Guardado: '+hoja.noM+'.')}
   else if(a==='etapa'){mover(p,v);pintaHoja();toast(v==='enviada'?'Anotado. Te aviso en '+seg().primero+' días si no responde.':v==='cliente'||(v==='avanzar'&&p.estado==='cliente')?'¡Nuevo cliente! 🎉':p.estado==='descanso'?'Queda descansando. Te aviso el '+p.proximoSeg+'.':'Anotado.')}
   else if(a==='borrar'){if(!borrarListo){borrarListo=true;pintaHoja();return}borrarListo=false;Store.borrar(p.id);hoja=null;pintaHoja();render();toast('Prospecto borrado.')}
 });
@@ -1877,6 +1977,8 @@ document.addEventListener('input',function(ev){
   if(ds.msj){if(!S.meta.mensajes)S.meta.mensajes={};S.meta.mensajes[ds.msj]=t.value;Store.meta();return}
   if(ds.fperfil){if(/^correo/.test(ds.fperfil))BUS.coPlantilla=true;S.meta.perfil[ds.fperfil]=t.value;Store.meta();BUS.paso='';var iap=$('#ia-prev');if(iap)iap.value=promptIA();return}
   if(ds.co){BUS['co'+ds.co.charAt(0).toUpperCase()+ds.co.slice(1)]=t.value;return}
+  if(ds.lista){S.meta[ds.lista]=t.value.split('\n').map(function(x){return x.trim()}).filter(Boolean);Store.meta();return}
+  if(ds.estilo){S.meta.estilo=Object.assign({},S.meta.estilo||{});S.meta.estilo[ds.estilo]=t.value;Store.meta();return}
   if(ds.cosolo){BUS.coSolo=t.checked;return}
   if(ds.cometa){S.meta[ds.cometa]=t.value;Store.meta();return}
   if(ds.envsel&&hoja&&hoja.tipo==='enviar'){hoja.sel=hoja.sel||{};hoja.sel[ds.envsel]=t.checked;hoja.nota=($('#env-nota')||{}).value||'';hoja.quitar=!!($('#env-quitar')||{}).checked;pintaHoja();return}
