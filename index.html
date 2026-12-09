@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 4.9 (9 dic 2026) -->
+<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 5.0 (9 dic 2026) -->
 <title>Prospección Inteligente</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </body>
@@ -378,7 +378,7 @@ async function iniciarSesion(sesion){
   if(!acc.ok){pantallaSinAcceso(acc.msg);return}
   UID=sesion.user.id;
   Store.leerLocal();mostrarApp(true);pintaEstado();render();
-  try{await Store.cargar();Store.error=false;restaurarUltima();await cargarRutasMentora();await cargarEnvios();if(esAdmin())cargarAlumnas()}catch(e){Store.error=true;toast('No se pudieron cargar tus datos. Revisa tu conexión.')}
+  try{await Store.cargar();Store.error=false;restaurarUltima();await cargarRutasMentora();await cargarEnvios();await cargarEstiloBase();if(esAdmin())cargarAlumnas()}catch(e){Store.error=true;toast('No se pudieron cargar tus datos. Revisa tu conexión.')}
   pintaEstado();render();
 }
 async function arrancar(){
@@ -1156,7 +1156,13 @@ async function calificarIA(p){
   }catch(e){avisoIA(e)}
   ocupada='';pintaHoja();render();
 }
-function estiloMsj(){var e=S.meta.estilo||{};return {ejemplos:String(e.ejemplos||'').trim(),evitar:String(e.evitar||'').trim(),tono:String(e.tono||'').trim()}}
+var ESTILO_BASE=null;
+async function cargarEstiloBase(){try{var r=await SB.from('pi_config').select('*').eq('clave','estilo_base');if(!r.error&&r.data&&r.data[0])ESTILO_BASE=r.data[0].valor||null}catch(e){}}
+function estiloPropio(){var e=S.meta.estilo||{};return {ejemplos:String(e.ejemplos||'').trim(),evitar:String(e.evitar||'').trim(),tono:String(e.tono||'').trim()}}
+function usaBase(){return !estiloPropio().ejemplos&&!!(ESTILO_BASE&&String(ESTILO_BASE.ejemplos||'').trim())}
+var ESTILO_GENERICO={tono:'Cercano, respetuoso y breve. Tutea. Sin presión de venta. Lenguaje neutro (no supone género).',evitar:'oportunidad única, no te lo pierdas, últimos cupos, agenda tu llamada ya',
+  ejemplos:'Hola Andrea, ¿cómo estás? Vi tu publicación sobre cómo organizas a tu equipo y me pareció muy clara. ¿Hace cuánto lideras esa área?\n---\nHola Tomás, te escribo porque vi que estás abriendo un nuevo servicio en tu negocio. ¡Qué buen paso! ¿Cómo te ha ido con los primeros clientes?\n---\nHola Carla, ¿cómo va todo? Te escribí hace unos días y quizás se te pasó. Sin apuro 😊 Me quedé con ganas de saber cómo te ha ido.\n---\nHola Pablo, gracias por responder. Te cuento en corto lo que hago: ayudo a personas como tú con justo eso que comentaste. ¿Te sirve si te envío más detalle por aquí?'};
+function estiloMsj(){var e=estiloPropio();if(e.ejemplos)return e;if(!ESTILO_BASE||!String(ESTILO_BASE.ejemplos||'').trim())return {ejemplos:ESTILO_GENERICO.ejemplos,tono:e.tono||ESTILO_GENERICO.tono,evitar:[e.evitar,ESTILO_GENERICO.evitar].filter(Boolean).join(', ')};var b=ESTILO_BASE;return {ejemplos:String(b.ejemplos||'').trim(),evitar:[e.evitar,String(b.evitar||'').trim()].filter(Boolean).join(', '),tono:e.tono||String(b.tono||'').trim()}}
 function puedeIA(){return !!(IA||CFG.puente)}
 function pedidoEstilo(){var e=estiloMsj(),t='';
   if(e.ejemplos)t+='MI ESTILO: imita el estilo de estos mensajes reales míos (largo, saludo, tono, emojis, cómo pregunto, cómo me despido). Si mis ejemplos son más largos o más cortos que las reglas, manda mi estilo.\nEJEMPLOS:\n'+e.ejemplos.split(/\n\s*-{3,}\s*\n/).map(function(x){return '---\n'+x.trim()}).join('\n')+'\n---\n\n';
@@ -1179,7 +1185,7 @@ async function mensajeIA(p){
      ' '+REGLAS_MSJ+'\n\n'+contexto()+'\n\n'+datosPro(p)+'\n\nResponde solo con el texto del mensaje, sin comillas ni explicación.',{cache:false});
     var txt=r.text.trim().slice(0,1500);if(!txt)throw new Error('vacío');
     if(seg)p.mensajeSeg=txt;else p.mensaje=txt;anota(p,'Mensaje escrito con IA');Store.pro(p);
-    if(!estiloMsj().ejemplos)toast('Tip: pega tus mensajes reales en Mi cuenta → Mi estilo, y sonará como tú.');
+    if(!estiloPropio().ejemplos)toast('Tip: pega tus mensajes reales en Mi cuenta → Mi estilo, y sonará como tú.');
   }catch(e){if(e&&e.puente)toast(String(e.message));else avisoIA(e)}
   ocupada='';pintaHoja();
 }
@@ -1741,16 +1747,23 @@ function hojaCuenta(){
    '<label class="campo" for="nueva-clave">Nueva contraseña<small>Mínimo 6 caracteres.</small><input type="password" id="nueva-clave" autocomplete="new-password"></label>'+
    '<div><button class="btn" data-act="cambiar-clave">Guardar contraseña nueva</button></div></section>'+
    '<section class="sec"><h3>Mi estilo de mensajes</h3><p class="nota">La IA escribe cada mensaje como tú lo escribirías, con lo que sabe de esa persona. Mientras más ejemplos reales, mejor.</p>'+
-     '<label class="campo" for="est-ej">Mis mensajes reales<small>Pega de 3 a 10 mensajes que hayas enviado (ideal: los que te respondieron). Sepáralos con una línea que diga ---</small><textarea id="est-ej" data-estilo="ejemplos" style="min-height:200px" placeholder="Hola Carla! 😊 Vi tu publicación sobre...\n---\nHola Paula, ¿cómo estás?...">'+esc(estiloMsj().ejemplos)+'</textarea></label>'+
-     '<label class="campo" for="est-tono">Cómo soy y cómo hablo<small>Opcional. Ej: "Cercana, chilena, uso emojis suaves, tuteo, nunca hablo de precios en el primer mensaje".</small><textarea id="est-tono" data-estilo="tono" style="min-height:70px">'+esc(estiloMsj().tono)+'</textarea></label>'+
-     '<label class="campo" for="est-evitar">Palabras o frases que nunca usaría<small>Opcional. Separa con comas. Ej: oportunidad única, emprendedora exitosa, agenda tu llamada.</small><input type="text" id="est-evitar" data-estilo="evitar" value="'+esc(estiloMsj().evitar)+'"></label>'+
-     '<p class="nota">'+(estiloMsj().ejemplos?'✓ '+estiloMsj().ejemplos.split(/\n\s*-{3,}\s*\n/).filter(function(x){return x.trim()}).length+' ejemplos guardados. Pruébalo en la ficha de una persona con "✨ Escribir con mi estilo".':'Se guarda solo mientras escribes.')+'</p></section>'+
+     '<label class="campo" for="est-ej">Mis mensajes reales<small>Pega de 3 a 10 mensajes que hayas enviado (ideal: los que te respondieron). Sepáralos con una línea que diga ---</small><textarea id="est-ej" data-estilo="ejemplos" style="min-height:200px" placeholder="Hola Carla! 😊 Vi tu publicación sobre...\n---\nHola Paula, ¿cómo estás?...">'+esc(estiloPropio().ejemplos)+'</textarea></label>'+
+     '<label class="campo" for="est-tono">Cómo soy y cómo hablo<small>Opcional. Ej: "Cercana, chilena, uso emojis suaves, tuteo, nunca hablo de precios en el primer mensaje".</small><textarea id="est-tono" data-estilo="tono" style="min-height:70px">'+esc(estiloPropio().tono)+'</textarea></label>'+
+     '<label class="campo" for="est-evitar">Palabras o frases que nunca usaría<small>Opcional. Separa con comas. Ej: oportunidad única, emprendedora exitosa, agenda tu llamada.</small><input type="text" id="est-evitar" data-estilo="evitar" value="'+esc(estiloPropio().evitar)+'"></label>'+
+     (!estiloPropio().ejemplos?'<p class="nota" style="color:var(--cal)">Mientras no pegues tus propios mensajes, la app usa '+(usaBase()?'los ejemplos base que dejó tu mentora':'un estilo general, cercano y breve')+'.</p>':'')+
+     '<p class="nota">'+(estiloPropio().ejemplos?'✓ '+estiloPropio().ejemplos.split(/\n\s*-{3,}\s*\n/).filter(function(x){return x.trim()}).length+' ejemplos guardados. Pruébalo en la ficha de una persona con "✨ Escribir con mi estilo".':'Se guarda solo mientras escribes.')+'</p></section>'+
    '<section class="sec"><h3>Systeme.io</h3><p class="nota">Conéctalo para pasar a tu lista de correos, con un toque, a las personas que te dijeron que sí. La clave se crea en Systeme.io → tu perfil → Configuración → Claves API públicas.</p>'+
      '<label class="campo" for="sys-clave">Tu clave de Systeme.io<input type="password" id="sys-clave" autocomplete="off" value="'+esc((S.meta.systeme||{}).clave||'')+'"></label>'+
      '<label class="campo" for="sys-tag">Etiqueta que se les pone<small>Para quienes te dijeron que sí. Úsala en Systeme.io para que entren a tu secuencia.</small><input type="text" id="sys-tag" value="'+esc((S.meta.systeme||{}).etiqueta||'prospecto-app')+'"></label>'+
      '<label class="campo" for="sys-tag2">Etiqueta para el primer correo<small>Solo si eliges enviar el primer correo desde Systeme.io (en Encontrar → Por correo).</small><input type="text" id="sys-tag2" value="'+esc((S.meta.systeme||{}).etiquetaFrio||'primer-contacto-app')+'"></label>'+
      '<div><button class="btn sec2" data-act="sys-guardar">Guardar</button></div>'+((S.meta.systeme||{}).clave?'<p class="nota">✓ Conectado.</p>':'')+'</section>'+
-   (esAdmin()?'<section class="sec"><h3>Mentora</h3><div><button class="btn sec2" data-act="rutas-admin">Rutas recomendadas para alumnos</button></div></section>':'')+
+   (esAdmin()?'<section class="sec"><h3>Mentora</h3><div><button class="btn sec2" data-act="rutas-admin">Rutas recomendadas para alumnos</button></div>'+
+     '<details class="grp"><summary>Estilo base de mensajes para todos <span class="cnt">'+(ESTILO_BASE&&ESTILO_BASE.ejemplos?'activo':'vacío')+'</span></summary>'+
+     '<p class="nota">La IA lo usa con quienes aún no pegan sus propios mensajes. Ideal: mensajes que funcionen para cualquier rubro, no solo el tuyo.</p>'+
+     '<label class="campo" for="eb-ej">Mensajes de ejemplo<small>Sepáralos con una línea que diga ---</small><textarea id="eb-ej" style="min-height:180px">'+esc((ESTILO_BASE||{}).ejemplos||'')+'</textarea></label>'+
+     '<label class="campo" for="eb-tono">Tono<textarea id="eb-tono" style="min-height:60px">'+esc((ESTILO_BASE||{}).tono||'')+'</textarea></label>'+
+     '<label class="campo" for="eb-ev">Palabras o frases a evitar<input type="text" id="eb-ev" value="'+esc((ESTILO_BASE||{}).evitar||'')+'"></label>'+
+     '<div><button class="btn" data-act="eb-guardar">Guardar para todos</button></div></details></section>':'')+
    '<section class="sec"><h3>Respaldo</h3>'+
    '<label class="campo" for="importar">Importar datos<small>Para traer prospectos desde un archivo de respaldo (.json).</small><input type="file" id="importar" accept=".json,application/json"></label></section>'+
    '<section class="sec"><div class="fila">'+(conexionFija()?'':'<button class="btn sec2" data-act="ac-conexion">Cambiar conexión</button>')+
@@ -1873,6 +1886,8 @@ document.addEventListener('click',function(ev){
   if(a==='bus-vista'){BUS.vista=v;render();return}
   if(a==='sec-add'){var sq2=S.meta.secuencia&&S.meta.secuencia._armando?S.meta.secuencia:{canales:[],dias:secuencia().dias,_armando:true};if(sq2.canales.indexOf(v)<0)sq2.canales.push(v);S.meta.secuencia=sq2;Store.meta();pintaHoja();return}
   if(a==='sec-reset'){S.meta.secuencia={canales:[],dias:secuencia().dias,_armando:true};Store.meta();pintaHoja();return}
+  if(a==='eb-guardar'){var val={ejemplos:($('#eb-ej')||{}).value||'',tono:($('#eb-tono')||{}).value||'',evitar:($('#eb-ev')||{}).value||''};b.disabled=true;
+    SB.from('pi_config').upsert({clave:'estilo_base',valor:val,actualizado:new Date().toISOString()}).then(function(r){if(r&&r.error)throw r.error;ESTILO_BASE=val;pintaHoja();toast('Estilo base guardado. Ya lo usan tus alumnos.')}).catch(function(){b.disabled=false;toast('No se pudo guardar. ¿Corriste estilo-base.sql en Supabase?')});return}
   if(a==='li-correos'){var Fc=filtrados().filter(function(x){return esLI(x)&&!x.email&&!x.correoBuscado});if(!Fc.length){toast('En esta vista no hay perfiles de LinkedIn sin correo.');return}buscarCorreos(Fc.map(function(x){return x.id}));return}
   if(a==='env-recibir'){b.disabled=true;recibirEnvios();return}
   if(a==='env-abrir'){var Fv=filtrados();if(!Fv.length){toast('No hay nadie con estos filtros.');return}hoja={tipo:'enviar',ids:Fv.map(function(x){return x.id}),sel:{}};if(!ALUMNAS.length)cargarAlumnas().then(function(){if(hoja&&hoja.tipo==='enviar')pintaHoja()});pintaHoja();$('#hoja').scrollTop=0;return}
