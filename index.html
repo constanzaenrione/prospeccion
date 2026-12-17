@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 5.1 (9 dic 2026) -->
+<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 5.3 (16 dic 2026) -->
 <title>Prospección Inteligente</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </body>
@@ -131,6 +131,24 @@ ul.senales{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;display
 .fila-em{display:grid;grid-template-columns:1fr 74px;gap:8px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
 .fila-em .mini{display:flex;gap:6px;grid-column:1 / -1;flex-wrap:wrap;align-items:center}
 .mini button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;min-height:36px}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;padding:4px 0}
+.bur{max-width:85%;padding:7px 10px;border-radius:12px;font-size:.88rem;display:flex;flex-direction:column;gap:2px;white-space:pre-wrap;word-break:break-word}
+.bur small{font-size:.7rem;color:var(--muted)}
+.bur.el{background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+.bur.yo{background:var(--morado-suave);align-self:flex-end}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tpros{border-collapse:collapse;font-size:.84rem;min-width:720px;width:100%}
+.tpros th,.tpros td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+.tpros th{font-weight:500;color:var(--muted);background:var(--surface)}
+.tpros .fija{position:sticky;left:0;background:var(--surface);z-index:1;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.tpros .th{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:500}
+.tpros .tn{background:none;border:0;padding:0;color:var(--morado);font:inherit;font-weight:600;text-align:left}
+.tpros td.late{color:var(--cal);font-weight:600}
+.tpros input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:var(--morado)}
+.bgrupo{background:var(--surface);border:1px solid var(--morado);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.vista-sw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.vista-sw button{border:0;background:var(--surface);padding:6px 14px;font-size:.85rem;min-height:36px}
+.vista-sw button[aria-pressed=true]{background:var(--morado);color:var(--sobre-morado)}
 .histo{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)}
 .btn.wa{background:#1F7A4D;border-color:#1F7A4D;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .fp{background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column}
@@ -267,7 +285,7 @@ function nombreGrupo(g){return (GRUPOS.filter(function(x){return x[0]===g})[0]||
 function diaAntes(d){var x=new Date(d+'T12:00:00');if(isNaN(x))return '';x.setDate(x.getDate()-1);return fecha(x)}
 function anota(p,t){if(!Array.isArray(p.historial))p.historial=[];p.historial.unshift({f:hoy(),t:t});if(p.historial.length>40)p.historial.length=40}
 function digitos(t){return String(t||'').replace(/\D/g,'')}
-function waLink(p,txt){var d=digitos(p.telefono);return d.length>=8?'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):''):''}
+function waLink(p,txt){var d=digitos(p.telefono);if(d.length>=8)return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'');var u=String(p.waUsuario||'').trim().replace(/^@/,'').replace(/\s+/g,'');return u?'https://wa.me/'+encodeURIComponent(u):''}
 var DIMS=[['n','necesidad','Necesidad'],['a','afinidad','Afinidad'],['c','capacidad','Capacidad de compra']];
 
 function perfilVacio(){return {oferta:'',cliente:'',problema:'',palabras:'',lugar:'',precio:'',baseLista:false,tipos:[],otrosTipos:'',momento:'',senalesSi:'',noQuiero:[],noQuieroTxt:'',categoria:'',categorias:[],momentos:[],momentoTxt:'',genero:'',preguntas:['','',''],rutas:[],rutasEdit:{},paises:[]}}
@@ -311,7 +329,7 @@ var Store={colas:{},relojes:{},error:false,
     this.guardarLocal();
   }
 };
-function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined,miNombre:m.miNombre||'',correoApp:m.correoApp||'',systeme:m.systeme||null,estilo:m.estilo||null,secuencia:m.secuencia||null,etiquetasMias:Array.isArray(m.etiquetasMias)?m.etiquetasMias:null,servicios:Array.isArray(m.servicios)?m.servicios:null,motivosNo:Array.isArray(m.motivosNo)?m.motivosNo:null}}
+function ponMeta(m){if(!m)return;var base=S.meta;S.meta={perfil:Object.assign({},base.perfil,m.perfil||{}),plan:m.plan||null,hechas:m.hechas||{},metaDiaria:Number(m.metaDiaria)||5,busquedas:Array.isArray(m.busquedas)?m.busquedas:[],filtros:m.filtros||{},ultima:m.ultima||null,etapasMedio:Array.isArray(m.etapasMedio)?m.etapasMedio:undefined,nombresEtapa:m.nombresEtapa||{},seg:m.seg||{},mensajes:m.mensajes||{},perfiles:Array.isArray(m.perfiles)?m.perfiles:undefined,perfilActivo:m.perfilActivo||'',gastoUsd:m.gastoUsd!=null?Number(m.gastoUsd):undefined,miNombre:m.miNombre||'',miNombreWa:m.miNombreWa||'',correoApp:m.correoApp||'',systeme:m.systeme||null,estilo:m.estilo||null,secuencia:m.secuencia||null,etiquetasMias:Array.isArray(m.etiquetasMias)?m.etiquetasMias:null,servicios:Array.isArray(m.servicios)?m.servicios:null,motivosNo:Array.isArray(m.motivosNo)?m.motivosNo:null}}
 function pintaEstado(){$('#estado').textContent=Store.error?'Sin guardar':'Mi cuenta';var bt=document.querySelector('.cuenta-btn');if(bt)bt.title=EMAIL||''}
 
 /* ---------- Pantallas de acceso ---------- */
@@ -405,18 +423,21 @@ function restaurarUltima(){
   BUS.canal=u.canal||BUS.canal;BUS.resultados=u.resultados;BUS.marca=u.marca||{};BUS.reg=u.reg||null;BUS.fechaRes=u.fecha;
   BUS.resumen=u.resumen?{encontrados:u.resumen.encontrados,descartados:Array.isArray(u.resumen.descartados)?u.resumen.descartados:new Array(u.resumen.descartados||0),reglas:u.resumen.reglas||null}:null;
 }
-async function recuperarUltima(){
+function pendienteBus(){try{var x=JSON.parse(localStorage.getItem('pi_bus_pend')||'null');return x&&Date.now()-x.t<48*3600e3?x:null}catch(e){return null}}
+async function recuperarUltima(auto){
   if(!CFG.puente){toast('Falta la dirección del puente de búsqueda.');return}
+  var pend=pendienteBus(),cn=pend?pend.canal:canalActual(),tx=pend?pend.textos:busquedasListas(cn);
   BUS.recuperando=true;BUS.error='';render();
   try{
     var fi=filtrosDe('instagram');
     var r=await fetch(CFG.puente.replace(/\/$/,'')+'/ultima',{method:'POST',headers:await cabeceras(),
-      body:JSON.stringify({filtro:filtroSeg(fi),excluir:comas(filtrosDe(canalActual()).excluir),perfilCliente:textoPerfilCliente()})});
+      body:JSON.stringify({textos:tx,canal:cn,filtro:filtroSeg(fi),excluir:comas(filtrosDe(cn).excluir),perfilCliente:textoPerfilCliente()})});
     var d=await r.json().catch(function(){return {}});
     if(!r.ok)throw new Error(d.error||('El puente respondió '+r.status));
-    if(!d.canal){toast('No encontré búsquedas anteriores en Apify.')}
+    if(!d.canal){if(auto){BUS.error='Tu búsqueda aún no termina en el servidor. Toca "Recuperar mi búsqueda" en 2 o 3 minutos.'}else toast('Aún no encuentro tu búsqueda. Si se cortó hace poco, espera 2 o 3 minutos y vuelve a intentar.')}
     else{BUS.canal=d.canal;BUS.resultados=ordenarPorSenales(d.resultados);BUS.resumen=d.resumen||null;BUS.marca={};BUS.reg=null;BUS.fechaRes=String(d.fecha||'').slice(0,10);guardarUltima();
-      toast('Recuperé '+BUS.resultados.length+' perfiles de tu última búsqueda, sin costo de búsqueda.')}
+      BUS.cortada=false;try{localStorage.removeItem('pi_bus_pend')}catch(e){}
+      toast('Recuperé '+BUS.resultados.length+' perfiles de tu búsqueda, sin costo extra.'+(d.resumen&&d.resumen.parcial?' Algunas bios vienen incompletas.':''))}
   }catch(e){BUS.error=/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))?'Se cortó la conexión. Inténtalo de nuevo.':String(e.message)}
   BUS.recuperando=false;render();
 }
@@ -884,7 +905,9 @@ async function buscarAuto(){
   var textos=busquedasListas(canal);
   if(busquedasMalas(canal).length){BUS.paso='validar';render();toast('Hay búsquedas de una sola palabra. Agrega más palabras o tu país antes de buscar.');return}
   if(!textos.length){toast('Primero completa tu cliente ideal en Perfil.');return}
-  BUS.canal=canal;BUS.paso='';BUS.cargando=true;BUS.error='';BUS.resultados=null;render();
+  BUS.canal=canal;BUS.paso='';BUS.cargando=true;BUS.error='';BUS.cortada=false;BUS.resultados=null;render();
+  var wl=null;try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}
+  try{localStorage.setItem('pi_bus_pend',JSON.stringify({canal:canal,textos:textos,t:Date.now()}))}catch(e){}
   try{
     var r=await fetch(CFG.puente.replace(/\/$/,'')+'/buscar',{method:'POST',headers:await cabeceras(),
       body:JSON.stringify({textos:textos,canal:canal,modo:canal==='instagram'?modoIG():'',idioma:idiomaBus(),paises:paisesBus(),cantidad:BUS.cantidad,perfilCliente:textoPerfilCliente(),lugares:lugares(),excluir:comas(filtrosDe(canal).excluir),
@@ -896,7 +919,12 @@ async function buscarAuto(){
       revisados:(d.resumen&&d.resumen.encontrados)||BUS.resultados.length,costo:Number(d.costoUsd)||0,agregados:0,noCalza:{}};
     S.meta.gastoUsd=gastadoUsd()+(Number(d.costoUsd)||0);
     registro().unshift(rg);if(registro().length>80)registro().length=80;BUS.reg=rg.id;BUS.fechaRes=hoy();guardarUltima();
-  }catch(e){BUS.error=/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))?'Se cortó la conexión mientras buscaba. Inténtalo de nuevo.':String(e.message);restaurarUltima()}
+    try{localStorage.removeItem('pi_bus_pend')}catch(e){}
+  }catch(e){var cort=/Failed to fetch|NetworkError|Load failed|network/i.test(String(e.message));
+    if(cort){BUS.cortada=true;BUS.error='Se cortó la conexión (pasa con señal débil o si se bloquea la pantalla). Tu búsqueda siguió en el servidor: en 1 minuto intento traer lo que encontró, sin volver a cobrarte.';
+      setTimeout(function(){if(BUS.cortada&&!BUS.recuperando)recuperarUltima(true)},60000)}
+    else BUS.error=String(e.message);restaurarUltima()}
+  try{if(wl)wl.release()}catch(e){}
   BUS.cargando=false;render();
 }
 function agregarResultado(i,despues){
@@ -939,7 +967,8 @@ function vBusqueda(){
      '<div class="panel"><b>Esto es lo que se va a buscar</b><p class="nota">Perfil: <b>'+esc(perfilAct().nombre)+'</b> · '+CANALES[canalActual()]+' · '+(IDIOMAS.filter(function(x){return x[0]===idiomaBus()})[0]||IDIOMAS[0])[1].toLowerCase()+' · '+nombresPaises()+(canalActual()==='instagram'?' · busca en: '+(MODOS_IG.filter(function(m){return m[0]===modoIG()})[0]||MODOS_IG[0])[1].toLowerCase():'')+'</p><ul class="senales">'+busquedasListas(canalActual()).slice(0,5).map(function(t){var mala=t.split(/\s+/).filter(Boolean).length<2;return '<li'+(mala?' style="color:var(--cal)"':'')+'>'+(esHashtag(canalActual())?'#':'')+esc(t)+(mala?' ⚠ una sola palabra':'')+'</li>'}).join('')+'</ul>'+
      (busquedasMalas(canalActual()).length?'<p class="error">Una sola palabra trae marcas, gimnasios y cuentas al azar, y igual se cobra. Escribe búsquedas de 2 a 4 palabras (ej: "coach de vida Chile") o agrega tu país en Mi cliente.</p>':'')+'</div>'+
      '<div class="fila">'+(busquedasMalas(canalActual()).length?'':'<button class="btn" data-act="bus-ir">Buscar así</button>')+'<button class="btn sec2" data-act="bus-volver">Volver a editar</button></div>'
-     :'<div class="fila"><button class="btn" data-act="bus-revisar"'+(BUS.cargando?' disabled':'')+'>'+(BUS.cargando?'Buscando… no cierres la app':'Revisar y buscar')+'</button>'+(BUS.resultados?'':'<button class="btn sec2" data-act="bus-recuperar"'+(BUS.recuperando?' disabled':'')+'>'+(BUS.recuperando?'Recuperando…':'Recuperar última búsqueda')+'</button>')+'</div>')+
+     :'<div class="fila"><button class="btn" data-act="bus-revisar"'+(BUS.cargando?' disabled':'')+'>'+(BUS.cargando?'Buscando… no cierres la app':'Revisar y buscar')+'</button>'+(BUS.resultados&&!BUS.cortada&&!pendienteBus()?'':'<button class="btn sec2" data-act="bus-recuperar"'+(BUS.recuperando?' disabled':'')+'>'+(BUS.recuperando?'Recuperando…':'Recuperar mi búsqueda')+'</button>')+'</div>')+
+   (BUS.cargando?'<p class="nota">Tarda entre 2 y 5 minutos. Deja la app abierta y la pantalla encendida. Si se corta, la búsqueda sigue en el servidor y la puedes recuperar.</p>':'')+
    (BUS.error?'<p class="error">'+esc(BUS.error)+'</p>':'')+'</div></section>';
   if(BUS.resultados){
     var R=BUS.resultados;
@@ -960,7 +989,7 @@ function vBusqueda(){
 }
 function normal(p){
   return Object.assign({nombre:'',canal:'otro',link:'',perfil:'',buscar:'',notas:'',n:0,a:0,c:0,calificado:false,motivo:'',mensaje:'',estado:'nuevo',
-    creado:hoy(),contactadaEn:'',respondioEn:'',clienteEn:'',proximoSeg:'',ultimoEnvio:'',seguimientos:0,origen:'manual',perfilId:'',telefono:'',email:'',ciudad:'',cargo:'',empresa:'',giro:'',web:'',canal1:'',canalUlt:'',envios:[],respuesta:'',alcanzo:{},grupo:'',etiquetas:[],dolor:'',acuerdo:'',citaEn:'',historial:[]},p);
+    creado:hoy(),contactadaEn:'',respondioEn:'',clienteEn:'',proximoSeg:'',ultimoEnvio:'',seguimientos:0,origen:'manual',perfilId:'',telefono:'',email:'',ciudad:'',cargo:'',empresa:'',giro:'',web:'',canal1:'',canalUlt:'',envios:[],respuesta:'',alcanzo:{},grupo:'',etiquetas:[],dolor:'',acuerdo:'',citaEn:'',historial:[],waUsuario:'',chat:[],analisis:null,respondiChatEn:''},p);
 }
 
 /* ---------- Cálculos ---------- */
@@ -1413,6 +1442,9 @@ function vHoy(){
     '<div class="avance" aria-hidden="true"><i style="width:'+Math.min(100,Math.round(env/meta*100))+'%"></i></div>'+(env>=meta?'<p class="nota">Meta de hoy cumplida. Lo que queda puede esperar a mañana. 💜</p>':'')+'</section>';
   h+=tarjetaEnvios()+tarjetaBusqueda();
   var agenda=citas.length+conv.length+segs.length+volver.length+retomar.length;
+  var esp=A.filter(function(x){return esperan(x)&&diasDesde(ultimoMsj(x).f)<=60}).sort(function(a,b){var x=ultimoMsj(a),y=ultimoMsj(b);return (y.f+y.h)<(x.f+x.h)?-1:1});
+  if(esp.length||A.some(esperan))h+='<section class="sec"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>💬 Esperan tu respuesta</h3><small class="nota">'+(esp.length?'Te escribieron y quedó sin contestar':'Ninguna de los últimos 2 meses')+'</small></div><div class="lista">'+esp.slice(0,8).map(function(x){var u=ultimoMsj(x);return filaP(x,'"'+u.t.replace(/\s+/g,' ').slice(0,60)+(u.t.length>60?'…':'')+'" · '+haceTxt(u.f),{act:'abrir',label:'Abrir',sec:true})}).join('')+'</div>'+(esp.length>8||A.filter(esperan).length>esp.length?'<div><button class="btn sec2" data-act="fx-ir" data-v="esperan">Ver todas las que esperan respuesta ('+A.filter(esperan).length+')</button></div>':'')+'</section>';
+  agenda+=esp.length;
   h+=bloque('Sesiones de hoy y mañana','Confirma la hora',citas,function(x){return nombreEtapa(x.estado)+' · '+x.citaEn},function(){return {act:'abrir',label:'Abrir',sec:true}});
   h+=bloque('Te respondieron','Va primero',conv,function(x){return nombreEtapa(x.estado)+(x.acuerdo?' · '+x.acuerdo:'')},function(){return {act:'abrir',label:'Abrir',sec:true}});
   h+=bloque('Seguimientos','No han respondido',segs,function(x){var cs=canalSig(x);return (x.canalUlt&&cs!==x.canalUlt?'No respondió por '+(CANALES[x.canalUlt]||x.canalUlt)+' → escríbele por '+(CANALES[cs]||cs):(x.seguimientos?'Seguimiento '+(x.seguimientos+1):'Primer seguimiento')+(x.canalUlt?' · por '+(CANALES[x.canalUlt]||''):''))},function(){return {act:'abrir',label:'Abrir',sec:true}});
@@ -1444,10 +1476,11 @@ function vEncontrar(){
   return h;
 }
 function filtrados(){var L=lista(),f=S.filtro||'todos',g=S.fg||'todos',pp=S.fp||'todos',q=norm(S.q||'').trim();
-  return L.filter(function(x){return (f==='todos'||x.estado===f||(f==='listo'&&x.estado==='nuevo'))&&(g==='todos'||grupoDe(x)===g)&&(pp==='todos'||(x.perfilId||perfilesL()[0].id)===pp)&&(!S.fc||canalPrimero(x)===S.fc)&&(!S.fe||(x.etiquetas||[]).indexOf(S.fe)>-1)&&(!q||norm(x.nombre+' '+(x.telefono||'')+' '+(x.etiquetas||[]).join(' ')).indexOf(q)>-1)})}
+  return L.filter(function(x){return (f==='todos'||x.estado===f||(f==='listo'&&x.estado==='nuevo'))&&(g==='todos'||grupoDe(x)===g)&&(pp==='todos'||(x.perfilId||perfilesL()[0].id)===pp)&&(!S.fc||canalPrimero(x)===S.fc)&&(!S.fe||(x.etiquetas||[]).indexOf(S.fe)>-1)&&(!S.fx||!fxFn(S.fx)||fxFn(S.fx)(x))&&(!q||norm(textoBusca(x)).indexOf(q)>-1)})}
 function listaPros(){
   var V=filtrados(),f=S.filtro||'todos',orden=function(a,b){return RANGO[grupoDe(a)]-RANGO[grupoDe(b)]||pts(b)-pts(a)||(a.creado<b.creado?1:-1)};
-  if(!V.length)return '<p class="nota">Nadie en esta etapa por ahora.</p>';
+  if(!V.length)return '<p class="nota">Nadie con estos filtros por ahora.</p>'+barraGrupo();
+  if(S.vistaT==='tabla')return '<h3>'+(f==='todos'?'Todas':esc(nombreEtapa(f)))+' ('+V.length+')</h3>'+barraGrupo()+tablaPros(V);
   var tope=40,sub=function(p){return (f==='todos'?nombreEtapa(p.estado)+' · ':'')+nombreGrupo(grupoDe(p)).replace(/^\S+\s/,'')+(p.calificado?' · '+pts(p)+' pts':'')+((p.etiquetas||[]).length?' · '+p.etiquetas.join(', '):'')+(p.proximoSeg?' · 📅 '+fechaCorta(p.proximoSeg):'')+(p.noPorque&&p.estado==='descartada'?' · '+p.noPorque:'')};
   V.sort(orden);
   return '<h3>'+(f==='todos'?'Todas':esc(nombreEtapa(f)))+' ('+V.length+')</h3><div class="lista">'+V.slice(0,tope).map(function(p){return filaP(p,sub(p),null,true)}).join('')+'</div>'+
@@ -1455,14 +1488,17 @@ function listaPros(){
 function vProspectos(){
   var L=lista(),f=S.filtro||'todos',g=S.fg||'todos';
   var h='<section class="sec"><span class="eyebrow">Mis prospectos</span><h2>'+L.length+' en tu lista</h2>'+
-    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button>'+(esAdmin()&&L.length?'<button class="btn sec2" data-act="env-abrir">🎁 Enviar a una alumna</button>':'')+
+    '<div class="fila"><button class="btn" data-act="nuevo">Agregar</button><button class="btn sec2" data-act="wa-abrir">💬 Traer chats de WhatsApp</button><button class="btn sec2" data-act="importar">Importar lista</button><button class="btn sec2" data-act="proceso">⚙ Mi proceso de venta</button>'+(esAdmin()&&L.length?'<button class="btn sec2" data-act="env-abrir">🎁 Enviar a una alumna</button>':'')+
     (CFG.puente&&L.some(function(x){return esLI(x)&&!x.email&&!x.correoBuscado})?'<button class="btn sec2" data-act="li-correos"'+(BUS.buscandoCorreos?' disabled':'')+'>'+(BUS.buscandoCorreos?'Buscando correos…':'📧 Buscar correos de LinkedIn')+'</button>':'')+'</div></section>';
   if(!L.length)return h+'<p class="nota">Agrega personas una por una, importa una lista (por ejemplo tus etiquetas de WhatsApp) o búscalas en Encontrar.</p>';
   var cnt=function(id){return L.filter(function(x){return x.estado===id||(id==='listo'&&x.estado==='nuevo')}).length};
   h+='<section class="sec"><small class="nota">Tu camino de venta · toca una etapa para ver a esas personas</small><div class="embudo">'+[['revisar',nombreFija('revisar')]].concat(camino()).map(function(e){
     return '<button type="button" data-act="filtro" data-v="'+e[0]+'" aria-pressed="'+(f===e[0])+'"><b>'+cnt(e[0])+'</b><span>'+esc(e[1])+'</span></button>'}).join('')+'</div>'+
     '<div class="opcs">'+[['descanso',nombreFija('descanso')],['descartada','Descartados'],['todos','Ver todas']].map(function(e){return '<button type="button" class="opc" data-act="filtro" data-v="'+e[0]+'" aria-pressed="'+(f===e[0])+'">'+esc(e[1])+(e[0]==='todos'?'':' '+cnt(e[0]))+'</button>'}).join('')+'</div></section>';
-  h+='<label class="campo" for="buscar-pro"><span hidden>Buscar</span><input type="text" id="buscar-pro" data-q="1" placeholder="Buscar por nombre, teléfono o etiqueta" value="'+esc(S.q||'')+'"></label>';
+  h+='<label class="campo" for="buscar-pro"><span hidden>Buscar</span><input type="text" id="buscar-pro" data-q="1" placeholder="Busca por nombre, empresa o lo que conversaron" value="'+esc(S.q||'')+'"></label>';
+  var fxs=FX.map(function(x){return [x[0],x[1],L.filter(x[2]).length]}).filter(function(x){return x[2]||S.fx===x[0]});
+  if(fxs.length)h+='<div class="filtros" aria-label="Filtros rápidos">'+[['','Todas',L.length]].concat(fxs).map(function(x){return '<button data-act="fx" data-v="'+x[0]+'" aria-pressed="'+((S.fx||'')===x[0])+'">'+x[1]+' '+x[2]+'</button>'}).join('')+'</div>';
+  h+='<div class="fila" style="justify-content:space-between;align-items:center"><div class="vista-sw" role="group" aria-label="Cómo ver la lista"><button type="button" data-act="vista" data-v="" aria-pressed="'+(S.vistaT!=='tabla')+'">Tarjetas</button><button type="button" data-act="vista" data-v="tabla" aria-pressed="'+(S.vistaT==='tabla')+'">Tabla</button></div><button type="button" class="btn sec2" data-act="excel" style="min-height:38px;padding:8px 12px;font-size:.85rem">⬇ Descargar Excel</button></div>';
   if(perfilesL().length>1)h+='<div class="filtros" aria-label="Perfil">'+[['todos','Todos los perfiles']].concat(perfilesL().map(function(x){return [x.id,x.nombre]})).map(function(x){
     var n=x[0]==='todos'?L.length:L.filter(function(y){return (y.perfilId||perfilesL()[0].id)===x[0]}).length;return '<button data-act="fperfil" data-v="'+x[0]+'" aria-pressed="'+((S.fp||'todos')===x[0])+'">'+esc(x[1])+' '+n+'</button>'}).join('')+'</div>';
   h+='<div class="filtros" aria-label="Grupo">'+[['todos','Todos los grupos']].concat(GRUPOS).map(function(x){var n=x[0]==='todos'?L.length:L.filter(function(y){return grupoDe(y)===x[0]}).length;
@@ -1608,6 +1644,7 @@ function pintaHoja(){
   if(!hoja){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
   if(hoja.tipo==='importar'){el.innerHTML=hojaImportar();return}
+  if(hoja.tipo==='wa'){el.innerHTML=hojaWA();return}
   if(hoja.tipo==='cuenta'){el.innerHTML=hojaCuenta();return}
   if(hoja.tipo==='revisar'){el.innerHTML=hojaRevisar();return}
   if(hoja.tipo==='guardar'){el.innerHTML=hojaGuardar();return}
@@ -1667,9 +1704,9 @@ function pintaHoja(){
    (p.noPorque&&(e==='descartada'||e==='descanso')?'<section class="sec panel" style="gap:4px"><b>Por qué no</b><p class="nota" style="margin:0"><b>'+esc(p.noPorque)+'</b>'+(p.noNota?' · '+esc(p.noNota):'')+(p.noEn?' ('+esc(fechaCorta(p.noEn))+')':'')+'</p></section>':'')+
    '<details class="sec grp"'+((e==='listo'||e==='nuevo'||e==='contactada'||e==='descanso')?' open':'')+'><summary>'+(esSeg?'Mensaje de seguimiento':'Mensaje para enviar')+' <span class="cnt">editar</span></summary>'+
      '<label class="campo" for="fp-mensaje"><span hidden>Mensaje</span><textarea id="fp-mensaje" data-pf="'+msjCampo+'" style="min-height:110px">'+esc(msjTxt)+'</textarea></label>'+
-     '<div class="fila">'+(wa?'<a class="btn wa" id="fp-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Abrir WhatsApp con este mensaje</a>':'')+'<button class="btn '+(wa?'sec2':'')+'" data-act="copiar">Copiar mensaje</button>'+(puedeIA()?'<button class="btn sec2" data-act="ia-msj"'+(ocupada?' disabled':'')+'>'+(ocupada==='msj'?'Escribiendo…':'✨ Escribir con mi estilo')+'</button>':'')+'</div>'+
+     '<div class="fila">'+(wa?'<a class="btn wa" id="fp-wa" href="'+esc(wa)+'" target="_blank" rel="noopener">'+(digitos(p.telefono).length>=8?'Abrir WhatsApp con este mensaje':'Abrir su WhatsApp')+'</a>':'')+(waUsuario(p)&&digitos(p.telefono).length<8?'<button class="btn sec2" data-act="copiar-usuario">Copiar usuario</button>':'')+'<button class="btn '+(wa?'sec2':'')+'" data-act="copiar">Copiar mensaje</button>'+(puedeIA()?'<button class="btn sec2" data-act="ia-msj"'+(ocupada?' disabled':'')+'>'+(ocupada==='msj'?'Escribiendo…':'✨ Escribir con mi estilo')+'</button>':'')+'</div>'+
      (puedeIA()&&!estiloMsj().ejemplos?'<p class="nota">Para que suene como tú, pega tus mensajes reales en <button type="button" class="opc" data-act="cuenta">Mi cuenta → Mi estilo</button></p>':'')+
-     (wa||p.canal!=='whatsapp'?'':'<p class="nota">Agrega su WhatsApp en "Sus datos" para abrir el chat directo.</p>')+
+     (wa&&digitos(p.telefono).length<8?'<p class="nota">Se abre su chat por usuario. Copia el mensaje antes y pégalo allá. Si no abre, copia su usuario y búscalo en WhatsApp.</p>':'')+(wa||p.canal!=='whatsapp'?'':'<p class="nota">Agrega su WhatsApp o su usuario en "Sus datos" para abrir el chat directo.</p>')+
      (p.email?'<div><a class="btn sec2" style="text-decoration:none;display:inline-flex" href="'+esc(correoLink(p))+'" target="_blank" rel="noopener" data-act="fp-correo">✉️ Escribirle por correo</a></div>':
        esLI(p)&&CFG.puente?'<div><button class="btn sec2" data-act="li-correo"'+(BUS.buscandoCorreos?' disabled':'')+'>'+(BUS.buscandoCorreos?'Buscando su correo…':p.correoBuscado?'Volver a buscar su correo':'📧 Buscar su correo de trabajo')+'</button></div><p class="nota" style="margin:0">'+(p.correoBuscado?'No encontramos un correo de trabajo el '+esc(fechaCorta(p.correoBuscado))+'.':'Si LinkedIn no te deja escribirle, busca su correo de trabajo (cobra solo si lo encuentra).')+'</p>':'')+'</details>'+
    (S.meta.systeme&&S.meta.systeme.clave&&e!=='revisar'?'<section class="sec panel" style="gap:6px"><b>Systeme.io</b>'+(p.systemeEn?'<p class="nota" style="margin:0">✓ Está en tu Systeme.io desde el '+esc(p.systemeEn)+'.</p>':'<p class="nota" style="margin:0">¿Te dijo que sí a algo (tu regalo, una sesión)? Pasa a esta persona a tu lista de correos con la etiqueta <b>'+esc(S.meta.systeme.etiqueta||'prospecto-app')+'</b>. Solo personas que aceptaron.</p>')+
@@ -1682,8 +1719,10 @@ function pintaHoja(){
      (etapaMedio(p.estado)&&servicios().length&&!ofreciendo(p)?'<p class="nota" style="margin:0;color:var(--cal)">Marca qué le ofreciste, así el mensaje de seguimiento habla de eso.</p>':'')+
      (servicios().length?servicios().map(function(sv,i){var st=(p.servicios||{})[sv]||'';return '<div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:.92rem">'+esc(sv)+'</b><div class="opcs">'+SRV_EST.map(function(x){return '<button type="button" class="opc" data-act="psrv" data-i="'+i+'" data-v="'+x[0]+'" aria-pressed="'+(st===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'}).join(''):
       '<p class="nota" style="margin:0">Aún no cargas tus servicios. <button type="button" class="opc" data-act="proceso">Agregarlos en Mi proceso de venta</button></p>')+'</section>'+
+   panelChat(p)+
    '<details class="sec grp"><summary>Sus datos y notas <span class="cnt">ver</span></summary>'+
      '<label class="campo" for="fp-tel">WhatsApp<small>Con código de país, ej: +56 9 1234 5678.</small><input type="text" id="fp-tel" data-pf="telefono" inputmode="tel" value="'+esc(p.telefono)+'"></label>'+
+     '<label class="campo" for="fp-wau">Usuario de WhatsApp<small>Si no muestra su teléfono. Escríbelo exacto, ej: @anaperez.</small><input type="text" id="fp-wau" data-pf="waUsuario" autocapitalize="off" value="'+esc(p.waUsuario||'')+'"></label>'+
      '<label class="campo" for="fp-empresa">Empresa<input type="text" id="fp-empresa" data-pf="empresa" value="'+esc(p.empresa||'')+'"></label>'+
      '<label class="campo" for="fp-cargo">Cargo<input type="text" id="fp-cargo" data-pf="cargo" value="'+esc(p.cargo||'')+'"></label>'+
      '<label class="campo" for="fp-giro">Giro o rubro<input type="text" id="fp-giro" data-pf="giro" value="'+esc(p.giro||'')+'"></label>'+
@@ -1819,6 +1858,204 @@ function hojaImportar(){var d=hoja.d,n=parsearLista(d.texto).length;
    '<p class="nota" id="im-n">'+n+' persona(s) detectada(s).</p>'+
    '<p class="nota">Si alguien aparece en dos listas, queda en el grupo más cercano. "No contactar" siempre manda.</p>'+
    '<div><button class="btn" data-act="imp-ok">Importar</button></div></section></div>'}
+/* ---------- v5.3: chats de WhatsApp, análisis con IA, tabla, acciones en grupo y Excel ---------- */
+var LOTE={activo:false,n:0,tot:0};
+function copiarTexto(txt){var ok=function(){toast('Copiado.')},falla=function(){toast('No pude copiar. Mantén apretado el texto para copiarlo.')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,falla);else falla()}
+function refrescaLista(){var lp=$('#lista-pros');if(lp)lp.innerHTML=listaPros();else render()}
+function waUsuario(p){return String(p.waUsuario||'').trim().replace(/^@/,'').replace(/\s+/g,'')}
+function chatDe(p){return Array.isArray(p.chat)?p.chat:[]}
+function ultimoMsj(p){var c=chatDe(p);return c.length?c[c.length-1]:null}
+function esperan(p){var u=ultimoMsj(p);if(!u||u.de!=='el')return false;if(p.estado==='descartada'||grupoDe(p)==='fuera')return false;return !(p.respondiChatEn&&p.respondiChatEn>=u.f)}
+function diasDesde(f){if(!f)return 0;var a=new Date(f+'T12:00:00'),b=new Date(hoy()+'T12:00:00');return Math.max(0,Math.round((b-a)/864e5))}
+function haceTxt(f){var d=diasDesde(f);return d===0?'hoy':d===1?'ayer':d<14?'hace '+d+' días':d<60?'hace '+Math.round(d/7)+' semanas':'hace '+Math.round(d/30)+' meses'}
+function ultimoContacto(p){var c=[p.ultimoEnvio,p.respondioEn,p.contactadaEn,(ultimoMsj(p)||{}).f].filter(Boolean).sort();return c.length?c[c.length-1]:''}
+function atrasado(p){return !!(p.proximoSeg&&p.proximoSeg<hoy()&&p.estado!=='descartada'&&p.estado!=='cliente')}
+var TEMP_G={caliente:'cercana',tibia:'tibia',fria:'fria'};
+
+/* --- Leer exportaciones de WhatsApp (.txt o .zip) --- */
+var RE_AND=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?\s*[-–]\s+([^:]{1,80}?):\s?([\s\S]*)$/i;
+var RE_IOS=/^\[(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?\]\s+([^:]{1,80}?):\s?([\s\S]*)$/i;
+var RE_SIS=/^\[?\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4},?\s+\d{1,2}:\d{2}/;
+function limpiaLinea(l){return String(l).replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g,'').replace(/\u00a0|\u202f/g,' ')}
+function leerChat(txt){var L=String(txt||'').replace(/\r/g,'').split('\n'),out=[],ult=null,dm=0,md=0;
+  L.forEach(function(l0){var l=limpiaLinea(l0),m=l.match(RE_IOS)||l.match(RE_AND);
+    if(m){var a=+m[1],b=+m[2];if(a>12)dm++;if(b>12)md++;var h=+m[4];if(m[6]){var pm=/p/i.test(m[6]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+      ult={a:a,b:b,y:m[3],h:(h<10?'0':'')+h+':'+m[5],de:m[7].trim(),t:m[8].trim()};out.push(ult)}
+    else if(RE_SIS.test(l)){ult=null}
+    else if(ult&&l.trim()){ult.t+='\n'+l.trim()}});
+  var usarMD=md>0&&dm===0;
+  return out.map(function(x){var y=String(x.y);if(y.length===2)y='20'+y;var d=usarMD?x.b:x.a,mo=usarMD?x.a:x.b;
+    return {f:y+'-'+(mo<10?'0':'')+mo+'-'+(d<10?'0':'')+d,h:x.h,de:x.de,t:x.t.replace(/<(Multimedia omitido|Media omitted)>/i,'[archivo]').slice(0,1500)}}).filter(function(x){return x.t})}
+function nombreDeArchivo(n){var s=String(n||'').replace(/\.(txt|zip)$/i,'').replace(/\s*\(\d+\)$/,'');
+  var m=s.match(/(?:WhatsApp\s+Chat\s+(?:with|con|-)|Chat\s+de\s+WhatsApp\s+con)\s+(.+)$/i);return m?m[1].trim():''}
+function esTel(t){return /^\+?[\d\s().\-]{8,}$/.test(String(t||'').trim())}
+async function cargarScript(src,glob){if(window[glob])return;await new Promise(function(ok,ko){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=function(){ko(new Error('No pude cargar una herramienta. Revisa tu internet.'))};document.head.appendChild(sc)})}
+async function leerArchivosWA(files){var res=[];
+  for(var i=0;i<files.length;i++){var fl=files[i];
+    try{if(/\.zip$/i.test(fl.name)){await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');
+        var z=await window.JSZip.loadAsync(fl),txts=Object.keys(z.files).filter(function(k){return /\.txt$/i.test(k)&&!z.files[k].dir});
+        for(var j=0;j<txts.length;j++)res.push({archivo:fl.name,msjs:leerChat(await z.files[txts[j]].async('string'))})}
+      else res.push({archivo:fl.name,msjs:leerChat(await fl.text())})}
+    catch(e){res.push({archivo:fl.name,msjs:[],error:true})}}
+  return res}
+function quienes(msjs){var c={};msjs.forEach(function(m){c[m.de]=(c[m.de]||0)+1});return Object.keys(c)}
+function adivinaYo(chats){var guardado=norm(S.meta.miNombreWa||'').trim();
+  var todos={};chats.forEach(function(c){quienes(c.msjs).forEach(function(n){todos[n]=(todos[n]||0)+1})});
+  var nombres=Object.keys(todos);
+  if(guardado){var g=nombres.filter(function(n){return norm(n).trim()===guardado})[0];if(g)return g}
+  var conDos=chats.filter(function(c){return quienes(c.msjs).length===2});
+  if(conDos.length>=2){var top=nombres.sort(function(a,b){return todos[b]-todos[a]})[0];if(todos[top]>=2)return top}
+  for(var i=0;i<conDos.length;i++){var q=quienes(conDos[i].msjs),ct=norm(nombreDeArchivo(conDos[i].archivo));if(ct){var otro=q.filter(function(n){return norm(n)!==ct});if(otro.length===1&&q.some(function(n){return norm(n)===ct}))return otro[0]}}
+  return ''}
+function prepararWA(chats,yo){var out=[];var ny=norm(yo).trim();
+  chats.forEach(function(c){if(!c.msjs.length){out.push({archivo:c.archivo,error:c.error?'No pude leerlo':'No encontré mensajes'});return}
+    var q=quienes(c.msjs),otros=q.filter(function(n){return norm(n).trim()!==ny});
+    if(otros.length>1){out.push({archivo:c.archivo,error:'Es un grupo (lo salté)'});return}
+    var contacto=otros[0]||nombreDeArchivo(c.archivo)||'';if(!contacto){out.push({archivo:c.archivo,error:'Solo tiene mensajes tuyos y no sé de quién es'});return}
+    out.push({archivo:c.archivo,contacto:contacto,msjs:c.msjs.map(function(m){return {f:m.f,h:m.h,de:norm(m.de).trim()===ny?'yo':'el',t:m.t}})})});
+  return out}
+function mezclarChat(p,msjs){var c=chatDe(p).slice(),vis={};c.forEach(function(m){vis[m.f+m.h+m.de+m.t.slice(0,40)]=1});
+  var n=0;msjs.forEach(function(m){var k=m.f+m.h+m.de+m.t.slice(0,40);if(!vis[k]){vis[k]=1;c.push(m);n++}});
+  c.sort(function(a,b){return (a.f+a.h)<(b.f+b.h)?-1:(a.f+a.h)>(b.f+b.h)?1:0});if(c.length>400)c=c.slice(c.length-400);p.chat=c;return n}
+function buscarPorContacto(nom){var tel=esTel(nom)?digitos(nom):'',nn=norm(nom).trim(),L=lista();
+  return L.filter(function(p){return (tel&&digitos(p.telefono).slice(-8)===tel.slice(-8))||(!tel&&norm(p.nombre).trim()===nn)||(/^@/.test(nom)&&waUsuario(p).toLowerCase()===nom.slice(1).toLowerCase())})[0]||null}
+function importarWA(){var d=hoja.d,listos=(d.prep||[]).filter(function(x){return !x.error});
+  if(!listos.length){toast('No hay chats para traer.');return}
+  if(d.yo){S.meta.miNombreWa=d.yo;Store.meta()}
+  var et=String(d.etiqueta||'').trim(),g=d.grupo||'tibia',nuevas=0,act=0,cambio=[];
+  listos.forEach(function(x){var p=buscarPorContacto(x.contacto);
+    if(p){var n=mezclarChat(p,x.msjs);if(et&&(p.etiquetas||[]).indexOf(et)<0)p.etiquetas=(p.etiquetas||[]).concat(et);if(n){p.chatEn=hoy();anota(p,'Conversación de WhatsApp actualizada (+'+n+')')}cambio.push(p);act++}
+    else{var tel=esTel(x.contacto)?x.contacto.trim():'',us=/^@[\w.]+$/.test(x.contacto)?x.contacto.slice(1):'';
+      var np=normal({id:nuevoId(),nombre:x.contacto,telefono:tel,waUsuario:us,canal:'whatsapp',grupo:g,etiquetas:et?[et]:[],estado:'listo',origen:'whatsapp',perfilId:S.meta.perfilActivo||''});
+      mezclarChat(np,x.msjs);np.chatEn=hoy();var yoP=np.chat.filter(function(m){return m.de==='yo'})[0];if(yoP)np.contactadaEn=yoP.f;
+      anota(np,'Traído desde un chat de WhatsApp');S.pros[np.id]=np;cambio.push(np);nuevas++}});
+  Store.muchos(cambio);var ids=cambio.map(function(p){return p.id});
+  hoja=null;pintaHoja();S.tab='prospectos';S.filtro='todos';S.fx='conchat';S.vistaT='tabla';S.sel={};ids.forEach(function(id){S.sel[id]=1});render();
+  toast(nuevas+' nuevas'+(act?' y '+act+' que ya estaban (les sumé la conversación)':'')+'. Ya quedaron elegidas para analizarlas.')}
+function hojaWA(){var d=hoja.d,prep=d.prep||[],ok=prep.filter(function(x){return !x.error}),malos=prep.filter(function(x){return x.error});
+  var h='<div class="barra"><button data-act="cerrar">‹ Volver</button></div><div class="wrap"><section class="sec"><h2>Trae tus chats de WhatsApp</h2>'+
+   '<p class="nota">En WhatsApp abre el chat → toca el nombre (o ⋮ Más) → <b>Exportar chat</b> → "Sin archivos". Guárdalo y súbelo aquí. Puedes subir varios a la vez. Si la persona ya está en tu lista, le sumo la conversación sin duplicar.</p>'+
+   '<label class="btn" for="wa-archivo" style="display:flex;justify-content:center;cursor:pointer">'+(d.leyendo?'Leyendo…':'📎 Subir chats (.zip o .txt)')+'</label><input type="file" id="wa-archivo" accept=".zip,.txt,text/plain,application/zip" multiple hidden>'+
+   '<details'+(d.pegar?' open':'')+'><summary class="nota">O pega una conversación a mano</summary>'+
+   '<label class="campo" for="wa-pn">Nombre de la persona<input type="text" id="wa-pn" data-wa="pNombre" value="'+esc(d.pNombre||'')+'"></label>'+
+   '<label class="campo" for="wa-pt">Conversación<small>Cópiala desde WhatsApp (mantén apretado → Copiar) y pégala aquí.</small><textarea id="wa-pt" data-wa="pTexto" style="min-height:140px">'+esc(d.pTexto||'')+'</textarea></label>'+
+   '<div><button class="btn sec2" data-act="wa-pegado">Leer lo que pegué</button></div></details></section>';
+  if(d.nombres&&d.nombres.length>1||(d.nombres&&d.nombres.length&&!d.yo&&!(d.prep||[]).length)){h+='<section class="sec panel" style="gap:6px"><b>'+(d.yo?'Tus mensajes son los de: '+esc(d.yo):'¿Cuál eres tú?')+'</b><small class="nota">'+(d.yo?'Si no eres tú, toca tu nombre.':'Así sé qué mensajes son tuyos. Lo recuerdo para la próxima.')+'</small><div class="opcs">'+d.nombres.map(function(n){return '<button type="button" class="opc" data-act="wa-yo" data-v="'+esc(n)+'" aria-pressed="'+(d.yo===n)+'">'+esc(n)+'</button>'}).join('')+'</div></section>'}
+  if(prep.length){h+='<section class="sec"><div class="aviso-ok" style="background:var(--morado-suave);border-radius:12px;padding:10px 12px">'+ok.length+' chat(s) listos'+(malos.length?' · '+malos.length+' no se pudieron usar':'')+'</div>'+
+    (ok.length?'<ul class="histo">'+ok.slice(0,12).map(function(x){var p=buscarPorContacto(x.contacto);return '<li><b>'+esc(x.contacto)+'</b> · '+x.msjs.length+' mensajes'+(p?' · ya está en tu lista':' · nueva')+'</li>'}).join('')+(ok.length>12?'<li>y '+(ok.length-12)+' más</li>':'')+'</ul>':'')+
+    (malos.length?'<ul class="histo">'+malos.map(function(x){return '<li>'+esc(x.archivo)+': '+esc(x.error)+'</li>'}).join('')+'</ul>':'')+'</section>';
+    if(ok.length)h+='<section class="sec">'+
+     '<label class="campo" for="wa-et">Etiqueta<small>Opcional. Ej: Chats antiguos.</small><input type="text" id="wa-et" data-wa="etiqueta" value="'+esc(d.etiqueta||'')+'"></label>'+
+     '<div class="campo" style="display:flex;flex-direction:column;gap:6px"><b style="font-size:.9rem;font-weight:500">¿En qué grupo dejo a las nuevas?</b><small class="nota">Después la IA puede decirte quién está caliente, tibia o fría.</small><div class="opcs">'+GRUPOS.filter(function(g){return g[0]!=='fuera'}).map(function(g){return '<button type="button" class="opc" data-act="wa-grupo" data-v="'+g[0]+'" aria-pressed="'+((d.grupo||'tibia')===g[0])+'">'+g[1]+'</button>'}).join('')+'</div></div>'+
+     '<div><button class="btn" data-act="wa-ok">Traer '+ok.length+' chat(s)</button></div></section>'}
+  return h+'</div>'}
+async function procesarArchivosWA(files){hoja.d.leyendo=true;pintaHoja();
+  var chats=await leerArchivosWA(files);hoja.d.chats=(hoja.d.chats||[]).concat(chats);hoja.d.leyendo=false;recalcularWA()}
+function recalcularWA(){var d=hoja.d,ch=d.chats||[];if(!d.yoManual)d.yo=adivinaYo(ch);
+  var nm={};ch.forEach(function(c){quienes(c.msjs).forEach(function(n){nm[n]=1})});d.nombres=Object.keys(nm).slice(0,15);
+  d.prep=(d.yo?prepararWA(ch,d.yo):ch.filter(function(c){return quienes(c.msjs).length<2&&nombreDeArchivo(c.archivo)}).length===ch.length&&ch.length?prepararWA(ch,''):[]).concat(d.extra||[]);pintaHoja()}
+function chatPegadoFicha(p,txt){var m=leerChat(txt);if(!m.length)return String(txt||'').trim()?[{f:hoy(),h:'00:00',de:'el',t:String(txt).trim().slice(0,4000)}]:[];
+  var yo=norm(S.meta.miNombreWa||S.meta.miNombre||'').trim(),pn=norm(p.nombre).trim().split(' ')[0],q=quienes(m);
+  var esYo=function(n){var x=norm(n).trim();if(yo&&(x===yo||x.split(' ')[0]===yo.split(' ')[0]))return true;if(pn&&q.some(function(z){return norm(z).trim().split(' ')[0]===pn}))return x.split(' ')[0]!==pn;return false};
+  return m.map(function(x){return {f:x.f,h:x.h,de:esYo(x.de)?'yo':'el',t:x.t}})}
+function pegadoAChat(txt,nombre){var m=leerChat(txt);if(m.length)return m;
+  return String(txt||'').trim()?[{f:hoy(),h:'00:00',de:nombre||'Ella/Él',t:String(txt).trim().slice(0,4000)}]:[]}
+
+/* --- Análisis con IA --- */
+function textoChat(p,max){var c=chatDe(p),out=[],tot=0;for(var i=c.length-1;i>=0;i--){var l='['+c[i].f+' '+c[i].h+'] '+(c[i].de==='yo'?'Yo':(p.nombre||'Ella/Él'))+': '+c[i].t;tot+=l.length;if(tot>(max||18000))break;out.unshift(l)}return out.join('\n')}
+function pedidoAnalisis(p){var u=ultimoMsj(p);
+  return contexto()+'\n\n'+datosPro(p)+'\n\nCONVERSACIÓN DE WHATSAPP ("Yo" soy yo; la otra persona es '+(p.nombre||'el prospecto')+'). Hoy es '+hoy()+'.\n'+textoChat(p)+'\n\n'+
+   pedidoEstilo(u&&u.de==='el'?'seguimiento':'seguimiento')+
+   'Analiza esta conversación para saber si vale la pena retomarla y cómo. Temperatura: "caliente" si mostró interés claro (preguntó precio, pidió info, quiso agendar); "tibia" si conversó pero no avanzó; "fria" si casi no respondió, dijo que no o pasó mucho tiempo. '+
+   'En "capacidad" di si parece poder invertir, solo con lo que se ve (ej: ya pagó cursos, tiene negocio funcionando). '+
+   'El "mensaje" es el próximo mensaje que yo le enviaría por WhatsApp, con mi estilo, retomando algo real que dijo. '+(u&&u.de==='el'?'Su último mensaje quedó sin respuesta: el mensaje debe responderle a eso primero, con calidez y sin excusas largas. ':'')+REGLAS_MSJ+
+   '\n\nResponde solo con JSON: {"resumen":"2 frases","dolor":"1 frase","freno":"qué la frena, 1 frase","capacidad":"1 frase","temperatura":"caliente|tibia|fria","porque":"1 frase","siguiente":"qué hacer ahora, 1 frase","mensaje":"..."}'}
+async function analizarUno(p){var t=pedidoAnalisis(p),a;
+  if(CFG.puente){var r=await fetch(CFG.puente.replace(/\/$/,'')+'/analizar',{method:'POST',headers:await cabeceras(),body:JSON.stringify({texto:t})});
+    var d=await r.json().catch(function(){return {}});if(!r.ok){var er=new Error(d.error||('El puente respondió '+r.status));er.puente=true;throw er}
+    S.meta.gastoUsd=gastadoUsd()+(Number(d.costoUsd)||0);Store.meta();a=d.analisis||{}}
+  else a=await IA.json(t,{cache:false});
+  var tmp=norm(a.temperatura||'').replace(/[^a-z]/g,'');tmp=tmp.indexOf('cal')===0?'caliente':tmp.indexOf('tib')===0?'tibia':tmp.indexOf('fri')===0?'fria':'';
+  p.analisis={resumen:String(a.resumen||'').slice(0,500),dolor:String(a.dolor||'').slice(0,300),freno:String(a.freno||'').slice(0,300),capacidad:String(a.capacidad||'').slice(0,300),temperatura:tmp,porque:String(a.porque||'').slice(0,300),siguiente:String(a.siguiente||'').slice(0,300),mensaje:String(a.mensaje||'').slice(0,1500),en:hoy()};
+  if(tmp&&grupoDe(p)!=='fuera'&&TEMP_G[tmp]!==p.grupo){p.grupo=TEMP_G[tmp];anota(p,'La IA la vio '+tmp)}
+  if(!p.dolor&&p.analisis.dolor&&!/no se sabe/i.test(p.analisis.dolor))p.dolor=p.analisis.dolor;
+  Store.pro(p)}
+async function analizarIA(p){if(!puedeIA())return;if(!chatDe(p).length){toast('Primero trae o pega su conversación.');return}
+  if(CFG.puente&&saldoCred()<=0){toast('Se acabaron tus créditos. Pídele más a tu mentora.');return}
+  ocupada='ana';pintaHoja();try{await analizarUno(p);toast('Listo: análisis hecho.')}catch(e){avisoIA(e)}ocupada='';pintaHoja();render()}
+async function analizarLote(ids){if(LOTE.activo||!puedeIA())return;var P=ids.map(function(id){return S.pros[id]}).filter(function(p){return p&&chatDe(p).length});
+  if(!P.length){toast('Ninguna de las elegidas tiene conversación para analizar.');return}
+  LOTE={activo:true,n:0,tot:P.length};render();var fallas=0;
+  for(var i=0;i<P.length;i++){if(CFG.puente&&saldoCred()<=0){toast('Se acabaron tus créditos. Analicé '+LOTE.n+'.');break}
+    try{await analizarUno(P[i])}catch(e){fallas++;if(e&&e.puente&&/clave|autoriz|créditos/i.test(e.message)){avisoIA(e);break}}
+    LOTE.n++;var lb=$('#lote-n');if(lb)lb.textContent='Analizando '+LOTE.n+' de '+LOTE.tot+'…'}
+  LOTE.activo=false;render();toast('Analicé '+(LOTE.n-fallas)+' de '+P.length+(fallas?' ('+fallas+' con error, puedes reintentar)':'')+'.')}
+
+/* --- Sección en la ficha --- */
+function panelChat(p){var c=chatDe(p),a=p.analisis,ver=hoja&&hoja.chatTodo,pegar=hoja&&hoja.chatPegar,u=ultimoMsj(p);
+  var tcls={caliente:'cal',tibia:'tib',fria:'fri'};
+  var h='';
+  if(a){h+='<section class="sec panel" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>✨ Lo que dice la conversación</b>'+(a.temperatura?'<span class="pt '+tcls[a.temperatura]+'">'+(a.temperatura==='caliente'?'🔥 Caliente':a.temperatura==='tibia'?'🌤 Tibia':'❄️ Fría')+'</span>':'')+'</div>'+
+    [['Resumen',a.resumen],['Su dolor',a.dolor],['Qué la frena',a.freno],['¿Puede invertir?',a.capacidad],['Por qué esa temperatura',a.porque],['Qué hacer ahora',a.siguiente]].filter(function(x){return x[1]}).map(function(x){return '<div><small class="nota">'+x[0]+'</small><p style="margin:0">'+esc(x[1])+'</p></div>'}).join('')+
+    (a.mensaje?'<div style="background:var(--morado-suave);border-radius:12px;padding:10px 12px"><small class="nota">Mensaje sugerido, con tu estilo</small><p style="margin:0;white-space:pre-wrap">'+esc(a.mensaje)+'</p></div>'+
+      '<div class="fila"><button class="btn" data-act="usar-ana">Usar este mensaje</button><button class="btn sec2" data-act="copiar-ana">Copiar</button></div>':'')+
+    '<small class="nota">Analizado el '+esc(fechaCorta(a.en))+'.</small></section>'}
+  h+='<section class="sec panel" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>💬 Conversación</b><small class="nota">'+(c.length?c.length+' mensajes':'sin conversación')+'</small></div>';
+  if(c.length){var vis=ver?c:c.slice(-6);
+    h+=(c.length>vis.length?'<button type="button" class="opc" data-act="chat-todo">Ver todo ('+c.length+')</button>':'')+
+     '<div class="chat">'+vis.map(function(m){return '<div class="bur '+(m.de==='yo'?'yo':'el')+'"><span>'+esc(m.t)+'</span><small>'+esc(fechaCorta(m.f))+' '+esc(m.h)+'</small></div>'}).join('')+'</div>';
+    if(esperan(p))h+='<p class="nota" style="margin:0;color:var(--cal)">Su último mensaje ('+esc(haceTxt(u.f))+') quedó sin respuesta.</p><div><button class="btn sec2" data-act="ya-resp">Ya le respondí</button></div>'}
+  h+='<div class="fila">'+(puedeIA()&&c.length?'<button class="btn'+(a?' sec2':'')+'" data-act="ia-ana"'+(ocupada?' disabled':'')+'>'+(ocupada==='ana'?'Analizando…':a?'Volver a analizar':'✨ Analizar con IA')+'</button>':'')+
+    '<button class="btn sec2" data-act="chat-pegar">'+(c.length?'Sumar conversación':'Pegar conversación')+'</button></div>';
+  if(pegar)h+='<label class="campo" for="chat-txt">Pega aquí la conversación<small>Si la exportaste de WhatsApp, también puedes usar "Traer chats" en Mis prospectos.</small><textarea id="chat-txt" style="min-height:120px"></textarea></label><div><button class="btn" data-act="chat-pegar-ok">Guardar conversación</button></div>';
+  return h+'</section>'}
+
+/* --- Filtros rápidos, tabla, selección y Excel --- */
+var FX=[['esperan','💬 Esperan tu respuesta',esperan],['atrasado','⏰ Seguimiento atrasado',atrasado],['conchat','Con conversación',function(p){return chatDe(p).length>0}],['sinanalizar','Sin analizar',function(p){return chatDe(p).length>0&&!p.analisis}]];
+function fxFn(k){var f=FX.filter(function(x){return x[0]===k})[0];return f?f[2]:null}
+function textoBusca(p){var a=p.analisis||{};return [p.nombre,p.telefono,waUsuario(p),p.email,p.empresa,p.ciudad,p.cargo,p.giro,p.notas,p.dolor,p.acuerdo,(p.etiquetas||[]).join(' '),a.resumen,a.dolor,a.freno,chatDe(p).slice(-80).map(function(m){return m.t}).join(' ')].join(' ')}
+function selIds(){return Object.keys(S.sel||{}).filter(function(k){return S.sel[k]&&S.pros[k]})}
+var COLS_T=[['nombre','Nombre',function(p){return norm(p.nombre)}],['grupo','Grupo',function(p){return RANGO[grupoDe(p)]}],['etapa','Etapa',function(p){return etapas().map(function(e){return e[0]}).indexOf(p.estado)}],['canal','Canal',function(p){return CANALES[canalPrimero(p)]||''}],
+  ['ult','Último contacto',function(p){return ultimoContacto(p)||'0'}],['prox','Próximo paso',function(p){return p.proximoSeg||'9999'}],['resp','Respuesta',function(p){return p.respuesta||'z'}]];
+function ordenT(V){var o=S.ordT||{k:'prox',d:1},c=COLS_T.filter(function(x){return x[0]===o.k})[0]||COLS_T[5];
+  return V.sort(function(a,b){var x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:0)*o.d})}
+function pillG(p){var g=grupoDe(p),cl={cercana:'cal',tibia:'tib',fria:'fri'}[g]||'sin';return '<span class="pt '+cl+'" style="font-size:.75rem;padding:2px 8px">'+nombreGrupo(g).replace(/^\S+\s/,'')+'</span>'}
+function tablaPros(V){var sel=S.sel||{},o=S.ordT||{k:'prox',d:1},tope=300,todos=V.length&&V.slice(0,tope).every(function(p){return sel[p.id]});
+  ordenT(V);
+  return '<div class="tw"><table class="tpros"><thead><tr><th class="fija"><input type="checkbox" data-act="sel-todo" aria-label="Elegir todas"'+(todos?' checked':'')+'> '+
+    '<button type="button" class="th" data-act="ord" data-v="nombre">Nombre'+(o.k==='nombre'?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th>'+
+    COLS_T.slice(1).map(function(c){return '<th><button type="button" class="th" data-act="ord" data-v="'+c[0]+'">'+c[1]+(o.k===c[0]?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th>'}).join('')+'<th>Etiquetas</th></tr></thead><tbody>'+
+    V.slice(0,tope).map(function(p){var r=(RESP.filter(function(x){return x[0]===p.respuesta})[0]||['',''])[1],uc=ultimoContacto(p);
+      return '<tr><td class="fija"><input type="checkbox" data-act="sel" data-v="'+esc(p.id)+'" aria-label="Elegir a '+esc(p.nombre)+'"'+(sel[p.id]?' checked':'')+'> <button type="button" class="tn" data-act="abrir" data-v="'+esc(p.id)+'">'+esc(p.nombre||'Sin nombre')+(esperan(p)?' 💬':'')+'</button></td>'+
+        '<td>'+pillG(p)+'</td><td>'+esc(nombreEtapa(p.estado))+'</td><td>'+esc(CANALES[canalPrimero(p)]||'')+'</td><td>'+(uc?esc(fechaCorta(uc)):'—')+'</td>'+
+        '<td'+(atrasado(p)?' class="late"':'')+'>'+(p.proximoSeg?esc(fechaCorta(p.proximoSeg))+(p.acuerdo?' · '+esc(p.acuerdo.slice(0,30)):''):'—')+'</td><td>'+esc(r||'—')+'</td><td>'+esc((p.etiquetas||[]).join(', '))+'</td></tr>'}).join('')+'</tbody></table></div>'+
+    (V.length>tope?'<p class="nota">Se muestran '+tope+' de '+V.length+'. Usa el buscador o los filtros.</p>':'')+'<p class="nota">Toca un nombre para abrir su ficha. Toca un título para ordenar.</p>'}
+function barraGrupo(){var ids=selIds();if(!ids.length&&!LOTE.activo)return '';
+  if(LOTE.activo)return '<div class="bgrupo"><b id="lote-n">Analizando '+LOTE.n+' de '+LOTE.tot+'…</b></div>';
+  var ga=S.gAcc||'',h='<div class="bgrupo"><div class="fila" style="align-items:center;gap:6px"><b style="flex:1">'+ids.length+' elegida(s)</b><button type="button" class="opc" data-act="sel-nada">Quitar</button></div><div class="opcs">'+
+    [['etq','🏷 Etiquetar'],['grupo','🔥 Grupo'],['etapa','➜ Mover de etapa']].map(function(x){return '<button type="button" class="opc" data-act="g-acc" data-v="'+x[0]+'" aria-pressed="'+(ga===x[0])+'">'+x[1]+'</button>'}).join('')+
+    (puedeIA()?'<button type="button" class="opc" data-act="g-ia">✨ Analizar con IA</button>':'')+'<button type="button" class="opc" data-act="excel" data-v="sel">⬇ Excel</button></div>';
+  if(ga==='etq'){var cat=misEtiquetas();h+='<div class="opcs">'+cat.map(function(t){return '<button type="button" class="opc" data-act="g-apl" data-m="etq" data-v="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div><div class="fila" style="gap:6px"><input type="text" id="g-etq" placeholder="Otra etiqueta" style="flex:1;min-width:0"><button type="button" class="ba" data-act="g-apl" data-m="etq-nueva">Poner</button></div>'}
+  if(ga==='grupo')h+='<div class="opcs">'+GRUPOS.map(function(g){return '<button type="button" class="opc" data-act="g-apl" data-m="grupo" data-v="'+g[0]+'">'+g[1]+'</button>'}).join('')+'</div>';
+  if(ga==='etapa')h+='<div class="opcs">'+camino().concat([['descanso',nombreFija('descanso')],['descartada','Descartar']]).map(function(e){return '<button type="button" class="opc" data-act="g-apl" data-m="etapa" data-v="'+e[0]+'">'+esc(e[1])+'</button>'}).join('')+'</div>';
+  return h+'</div>'}
+function aplicarGrupo(m,v){var ids=selIds(),P=ids.map(function(id){return S.pros[id]});if(!P.length)return;
+  if(m==='etq-nueva'){v=(($('#g-etq')||{}).value||'').trim();if(!v){toast('Escribe la etiqueta.');return}if(misEtiquetas().indexOf(v)<0){S.meta.etiquetasMias=misEtiquetas().concat(v);Store.meta()}m='etq'}
+  P.forEach(function(p){if(m==='etq'){if((p.etiquetas||[]).indexOf(v)<0)p.etiquetas=(p.etiquetas||[]).concat(v)}
+    else if(m==='grupo'){if(p.grupo!==v){p.grupo=v;anota(p,'Grupo: '+nombreGrupo(v))}}
+    else if(m==='etapa'){irEtapa(p,v)}});
+  Store.muchos(P);S.gAcc='';render();toast('Listo: '+P.length+' actualizada(s).')}
+async function descargarExcel(soloSel){var V=soloSel?selIds().map(function(id){return S.pros[id]}):filtrados();
+  if(!V.length){toast('No hay personas para descargar.');return}
+  try{await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX')}catch(e){toast(e.message);return}
+  var filas=V.map(function(p){var a=p.analisis||{};return {'Nombre':p.nombre,'WhatsApp':p.telefono,'Usuario WhatsApp':waUsuario(p)?'@'+waUsuario(p):'','Correo':p.email,'Canal':CANALES[canalPrimero(p)]||'','Grupo':nombreGrupo(grupoDe(p)).replace(/^\S+\s/,''),'Etapa':nombreEtapa(p.estado),
+    'Etiquetas':(p.etiquetas||[]).join(', '),'Empresa':p.empresa,'Ciudad':p.ciudad,'Agregado':p.creado,'Primer contacto':p.contactadaEn,'Último contacto':ultimoContacto(p),'Próximo seguimiento':p.proximoSeg,'En qué quedamos':p.acuerdo,
+    'Respuesta':(RESP.filter(function(x){return x[0]===p.respuesta})[0]||['',''])[1],'Mis servicios':resumenServicios(p),'Qué le duele':p.dolor,'Temperatura IA':a.temperatura||'','Resumen IA':a.resumen||'','Qué hacer ahora':a.siguiente||'','Esperan tu respuesta':esperan(p)?'Sí':'','Notas':p.notas}});
+  var ws=XLSX.utils.json_to_sheet(filas),wb=XLSX.utils.book_new();
+  ws['!cols']=Object.keys(filas[0]).map(function(k){return {wch:/Nombre|Resumen|Notas|quedamos|duele|hacer/.test(k)?32:16}});ws['!freeze']={xSplit:1,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,ws,'Prospectos');XLSX.writeFile(wb,'prospectos-'+hoy()+'.xlsx');toast(V.length+' personas descargadas en Excel.')}
+
 /* ---------- Mi proceso de venta ---------- */
 function editMedio(){if(!Array.isArray(S.meta.etapasMedio))S.meta.etapasMedio=clon(MEDIO_BASE);return S.meta.etapasMedio}
 function hojaProceso(){var M=medio(),sg=seg(),ne=S.meta.nombresEtapa||{},ms=S.meta.mensajes||{};
@@ -2007,6 +2244,33 @@ document.addEventListener('click',function(ev){
   else if(a==='importar'){hoja={tipo:'importar',d:{etiqueta:'',grupo:'cercana',texto:''}};pintaHoja();$('#hoja').scrollTop=0}
   else if(a==='imp-grupo'){hoja.d.grupo=v;pintaHoja()}
   else if(a==='imp-ok'){importar()}
+  else if(a==='wa-abrir'){hoja={tipo:'wa',d:{grupo:'tibia',chats:[]}};pintaHoja();$('#hoja').scrollTop=0}
+  else if(a==='wa-yo'){hoja.d.yo=v;hoja.d.yoManual=true;recalcularWA()}
+  else if(a==='wa-grupo'){hoja.d.grupo=v;pintaHoja()}
+  else if(a==='wa-ok'){importarWA()}
+  else if(a==='wa-pegado'){var dd=hoja.d,tx=String(dd.pTexto||'').trim(),pn=String(dd.pNombre||'').trim();if(!tx){toast('Pega la conversación.');return}
+    var mm=leerChat(tx);if(mm.length){dd.chats=(dd.chats||[]).concat([{archivo:'Chat de WhatsApp con '+(pn||'conversación pegada')+'.txt',msjs:mm}])}
+    else{if(!pn){toast('Escribe el nombre de la persona.');return}dd.extra=(dd.extra||[]).concat([{archivo:pn,contacto:pn,msjs:[{f:hoy(),h:'00:00',de:'el',t:tx.slice(0,4000)}]}])}
+    dd.pTexto='';dd.pNombre='';recalcularWA()}
+  else if(a==='ia-ana'){analizarIA(p)}
+  else if(a==='usar-ana'){if(p&&p.analisis){var cm=p.estado==='contactada'?'mensajeSeg':'mensaje';p[cm]=p.analisis.mensaje;Store.pro(p);pintaHoja();var tm=$('#fp-mensaje');if(tm){tm.closest('details').open=true;tm.scrollIntoView({block:'center'})}toast('Listo, quedó en tu mensaje.')}}
+  else if(a==='copiar-ana'){if(p&&p.analisis)copiarTexto(p.analisis.mensaje)}
+  else if(a==='copiar-usuario'){if(p)copiarTexto('@'+waUsuario(p))}
+  else if(a==='chat-todo'){hoja.chatTodo=true;pintaHoja()}
+  else if(a==='chat-pegar'){hoja.chatPegar=!hoja.chatPegar;pintaHoja();var ct=$('#chat-txt');if(ct)ct.focus()}
+  else if(a==='chat-pegar-ok'){var tx2=(($('#chat-txt')||{}).value||'').trim();if(!tx2){toast('Pega la conversación.');return}var n2=mezclarChat(p,chatPegadoFicha(p,tx2));p.chatEn=hoy();anota(p,'Conversación sumada (+'+n2+')');Store.pro(p);hoja.chatPegar=false;pintaHoja();render();toast(n2?'Guardé '+n2+' mensaje(s).':'Esos mensajes ya estaban.')}
+  else if(a==='ya-resp'){p.respondiChatEn=hoy();anota(p,'Le respondí por WhatsApp');Store.pro(p);pintaHoja();render()}
+  else if(a==='fx'){S.fx=v;S.menuP='';render()}
+  else if(a==='fx-ir'){S.fx=v;S.filtro='todos';S.tab='prospectos';render()}
+  else if(a==='vista'){S.vistaT=v;render()}
+  else if(a==='ord'){var o=S.ordT||{k:'prox',d:1};S.ordT={k:v,d:o.k===v?-o.d:1};render()}
+  else if(a==='sel'){S.sel=S.sel||{};S.sel[v]=b.checked;S.gAcc=S.gAcc||'';refrescaLista()}
+  else if(a==='sel-todo'){S.sel=S.sel||{};var on=b.checked;filtrados().slice(0,300).forEach(function(x){S.sel[x.id]=on});refrescaLista()}
+  else if(a==='sel-nada'){S.sel={};S.gAcc='';refrescaLista()}
+  else if(a==='g-acc'){S.gAcc=S.gAcc===v?'':v;refrescaLista()}
+  else if(a==='g-apl'){aplicarGrupo(b.dataset.m,v)}
+  else if(a==='g-ia'){analizarLote(selIds())}
+  else if(a==='excel'){descargarExcel(v==='sel')}
   else if(a==='proceso'){hoja={tipo:'proceso'};pintaHoja();$('#hoja').scrollTop=0}
   else if(a==='em-add'){var M=editMedio();M.push({id:'e'+Date.now().toString(36),nombre:'Nuevo paso',dias:3,fecha:false});Store.meta();pintaHoja()}
   else if(a==='em-reset'){var viejos=medio().map(function(x){return x.id});S.meta.etapasMedio=clon(MEDIO_BASE);var ok=MEDIO_BASE.map(function(x){return x.id});
@@ -2074,6 +2338,7 @@ document.addEventListener('change',function(ev){
       if(sc==='own'){S.meta.estilo=Object.assign({},S.meta.estilo||{});S.meta.estilo[k]=tx.slice(0,20000);S.meta.estilo[k+'Archivo']=fl.name;Store.meta();pintaHoja();toast('Listo: cargué '+fl.name+'.')}
       else{var ta=$('#et-base-'+k);if(ta)ta.value=tx.slice(0,20000);hoja.ebArch=Object.assign({},hoja.ebArch||{});hoja.ebArch[k]=fl.name;toast('Cargado '+fl.name+'. Toca "Guardar para todos".')}})
     .catch(function(e){toast(String(e&&e.message||'No pude leer ese archivo.'))});inp.value='';return}
+  if(ev.target.id==='wa-archivo'&&ev.target.files.length){var wf=[].slice.call(ev.target.files);ev.target.value='';procesarArchivosWA(wf).catch(function(e){hoja.d.leyendo=false;pintaHoja();toast(String(e&&e.message||'No pude leer esos archivos.'))});return}
   if(ev.target.id==='ia-archivo'&&ev.target.files.length){var fs=[].slice.call(ev.target.files),tx=[],n=0;
     fs.forEach(function(fl,i){var r=new FileReader();r.onload=function(){tx[i]=String(r.result||'');if(++n===fs.length)agregarIA(tx,'archivo')};r.onerror=function(){tx[i]='';if(++n===fs.length)agregarIA(tx,'archivo')};r.readAsText(fl)});ev.target.value='';return}
   if(ev.target.id!=='importar'||!ev.target.files[0])return;
@@ -2095,6 +2360,7 @@ document.addEventListener('input',function(ev){
   if(ds.grtxt){BUS.grTxt=t.value;return}
   if(ds.bus){BUS[ds.bus]=ds.bus==='cantidad'?Number(t.value):t.value;BUS.paso='';render();return}
   if(ds.q){S.q=t.value;var lp=$('#lista-pros');if(lp)lp.innerHTML=listaPros();return}
+  if(ds.wa&&hoja&&hoja.d){hoja.d[ds.wa]=t.value;return}
   if(ds.imp&&hoja&&hoja.d){hoja.d[ds.imp]=t.value;var imn=$('#im-n');if(imn)imn.textContent=parsearLista(hoja.d.texto).length+' persona(s) detectada(s).';return}
   if(ds.ne){if(!S.meta.nombresEtapa)S.meta.nombresEtapa={};S.meta.nombresEtapa[ds.ne]=t.value;Store.meta();return}
   if(ds.em){var M=editMedio(),it=M[Number(ds.i)];if(!it)return;it[ds.em]=ds.em==='fecha'?t.checked:ds.em==='dias'?Math.max(0,Math.round(Number(t.value)||0)):t.value;Store.meta();return}
@@ -2120,10 +2386,10 @@ document.addEventListener('input',function(ev){
       if((t.value==='conversacion'||t.value==='propuesta'||t.value==='cliente')&&!p.respondioEn)p.respondioEn=hoy();
       Store.pro(p);pintaHoja()}
     else{p[ds.pf]=t.value;if(ds.pf==='citaEn'&&t.value){p.proximoSeg=diaAntes(t.value);var px=$('#fp-prox');if(px)px.value=p.proximoSeg}
-      if(ds.pf==='mensaje'||ds.pf==='mensajeSeg'||ds.pf==='telefono'){var w=$('#fp-wa'),u=waLink(p,($('#fp-mensaje')||{}).value);if(w&&u)w.href=u;else if(!w&&u&&ds.pf==='telefono'){setTimeout(function(){if(document.activeElement.id!=='fp-tel')pintaHoja()},0)}}
+      if(ds.pf==='mensaje'||ds.pf==='mensajeSeg'||ds.pf==='telefono'||ds.pf==='waUsuario'){var w=$('#fp-wa'),u=waLink(p,($('#fp-mensaje')||{}).value);if(w&&u)w.href=u;else if(!w&&u&&(ds.pf==='telefono'||ds.pf==='waUsuario')){hoja.repintar=true}}
       Store.pro(p)}}
 });
-document.addEventListener('focusout',function(){if(pendiente)setTimeout(refrescar,80)});
+document.addEventListener('focusout',function(ev){if(pendiente)setTimeout(refrescar,80);if(hoja&&hoja.repintar&&ev.target&&(ev.target.id==='fp-tel'||ev.target.id==='fp-wau')){hoja.repintar=false;setTimeout(function(){pintaHoja();render()},80)}});
 
 arrancar();
 })();
