@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
-<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 5.3 (16 dic 2026) -->
+<!-- PROSPECCIÓN INTELIGENTE — APP VERSIÓN 5.4 (17 dic 2026) -->
 <title>Prospección Inteligente</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </body>
@@ -143,6 +143,7 @@ ul.senales{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem;display
 .tpros .fija{position:sticky;left:0;background:var(--surface);z-index:1;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .tpros .th{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:500}
 .tpros .tn{background:none;border:0;padding:0;color:var(--morado);font:inherit;font-weight:600;text-align:left}
+.tpros td.res{white-space:normal;min-width:220px;max-width:280px;font-size:.8rem;line-height:1.35;color:var(--ink)}
 .tpros td.late{color:var(--cal);font-weight:600}
 .tpros input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:var(--morado)}
 .bgrupo{background:var(--surface);border:1px solid var(--morado);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:8px 0}
@@ -235,7 +236,7 @@ th{color:var(--muted);font-weight:500}
 
 <div class="cabeza" id="cabeza">
 <header class="top">
-  <div><h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospección Inteligente</h1><p class="lema">Encuentra · Califica · Conversa</p></div>
+  <div><h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospección Inteligente</h1><p class="lema">Encuentra · Califica · Conversa · v5.4</p></div>
   <button class="cuenta-btn" data-act="cuenta" aria-label="Mi cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c1-3.8 4-5.6 7.5-5.6s6.5 1.8 7.5 5.6"/></svg><span class="estado" id="estado"></span></button>
 </header>
 <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
@@ -2020,15 +2021,16 @@ var COLS_T=[['nombre','Nombre',function(p){return norm(p.nombre)}],['grupo','Gru
   ['ult','Último contacto',function(p){return ultimoContacto(p)||'0'}],['prox','Próximo paso',function(p){return p.proximoSeg||'9999'}],['resp','Respuesta',function(p){return p.respuesta||'z'}]];
 function ordenT(V){var o=S.ordT||{k:'prox',d:1},c=COLS_T.filter(function(x){return x[0]===o.k})[0]||COLS_T[5];
   return V.sort(function(a,b){var x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:0)*o.d})}
+function resumenP(p){var a=p.analisis||{};return String(a.resumen||p.dolor||p.acuerdo||p.notas||'').replace(/\s+/g,' ').trim()}
 function pillG(p){var g=grupoDe(p),cl={cercana:'cal',tibia:'tib',fria:'fri'}[g]||'sin';return '<span class="pt '+cl+'" style="font-size:.75rem;padding:2px 8px">'+nombreGrupo(g).replace(/^\S+\s/,'')+'</span>'}
 function tablaPros(V){var sel=S.sel||{},o=S.ordT||{k:'prox',d:1},tope=300,todos=V.length&&V.slice(0,tope).every(function(p){return sel[p.id]});
   ordenT(V);
   return '<div class="tw"><table class="tpros"><thead><tr><th class="fija"><input type="checkbox" data-act="sel-todo" aria-label="Elegir todas"'+(todos?' checked':'')+'> '+
     '<button type="button" class="th" data-act="ord" data-v="nombre">Nombre'+(o.k==='nombre'?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th>'+
-    COLS_T.slice(1).map(function(c){return '<th><button type="button" class="th" data-act="ord" data-v="'+c[0]+'">'+c[1]+(o.k===c[0]?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th>'}).join('')+'<th>Etiquetas</th></tr></thead><tbody>'+
+    '<th>'+'<button type="button" class="th" data-act="ord" data-v="grupo">Grupo'+(o.k==='grupo'?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th><th>Resumen</th>'+COLS_T.slice(2).map(function(c){return '<th><button type="button" class="th" data-act="ord" data-v="'+c[0]+'">'+c[1]+(o.k===c[0]?(o.d>0?' ↑':' ↓'):' ↕')+'</button></th>'}).join('')+'<th>Etiquetas</th></tr></thead><tbody>'+
     V.slice(0,tope).map(function(p){var r=(RESP.filter(function(x){return x[0]===p.respuesta})[0]||['',''])[1],uc=ultimoContacto(p);
       return '<tr><td class="fija"><input type="checkbox" data-act="sel" data-v="'+esc(p.id)+'" aria-label="Elegir a '+esc(p.nombre)+'"'+(sel[p.id]?' checked':'')+'> <button type="button" class="tn" data-act="abrir" data-v="'+esc(p.id)+'">'+esc(p.nombre||'Sin nombre')+(esperan(p)?' 💬':'')+'</button></td>'+
-        '<td>'+pillG(p)+'</td><td>'+esc(nombreEtapa(p.estado))+'</td><td>'+esc(CANALES[canalPrimero(p)]||'')+'</td><td>'+(uc?esc(fechaCorta(uc)):'—')+'</td>'+
+        '<td>'+pillG(p)+'</td><td class="res" title="'+esc(resumenP(p))+'">'+esc(resumenP(p)||'—')+'</td><td>'+esc(nombreEtapa(p.estado))+'</td><td>'+esc(CANALES[canalPrimero(p)]||'')+'</td><td>'+(uc?esc(fechaCorta(uc)):'—')+'</td>'+
         '<td'+(atrasado(p)?' class="late"':'')+'>'+(p.proximoSeg?esc(fechaCorta(p.proximoSeg))+(p.acuerdo?' · '+esc(p.acuerdo.slice(0,30)):''):'—')+'</td><td>'+esc(r||'—')+'</td><td>'+esc((p.etiquetas||[]).join(', '))+'</td></tr>'}).join('')+'</tbody></table></div>'+
     (V.length>tope?'<p class="nota">Se muestran '+tope+' de '+V.length+'. Usa el buscador o los filtros.</p>':'')+'<p class="nota">Toca un nombre para abrir su ficha. Toca un título para ordenar.</p>'}
 function barraGrupo(){var ids=selIds();if(!ids.length&&!LOTE.activo)return '';
